@@ -108,7 +108,7 @@ model	alpine_a290/dashboards/front-end-bubble.txt	both	re:# Ghost tile|signal th
 
 # ---------------------------------------------------------------- build image (a290 leads the Dependabot bump)
 # Transient pending row: delete on the recount once r5 mirrors the same bump.
-pending	alpine_a290/Dockerfile	both	*	2	base image 5021aac on a290 (Dependabot), r5 still on 5842248. Target: r5 #225, then delete on recount
+pending	alpine_a290/Dockerfile	both	*	10	base image 5021aac + busybox/openssl floors (and their comment) on a290; r5 still on 5842248 with no floors. Target: r5 #225, then delete on recount
 
 # ---------------------------------------------------------------- repo config and CI
 pending	.github/workflows/ci.yaml	both	hunk:name: Parity with r5|name: Parity with a290|fail on any difference from|Check out r5-ha-addon main|Check out a290-ha-addon main|differ only as listed|repository: MatthewHobbs/	8	r5 added its own reciprocal job (#126): symmetric wording (each names the other repo, checks out the other's main, names its own check "differ only as listed" the other way round). Target: converge wording; whether r5's parity job becomes a required check is a separate owner decision once it has run stably

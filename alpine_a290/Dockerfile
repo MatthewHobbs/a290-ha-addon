@@ -12,10 +12,10 @@ FROM ghcr.io/home-assistant/base:3.24@sha256:5021aac8a4b7f2a1397e23a9749dfe9f736
 ARG BUILD_VERSION="dev"
 ENV A290_VERSION=${BUILD_VERSION}
 
-# renault-api needs Python 3 + a few build deps for its crypto/aiohttp wheels.
-# krb5-libs comes in through the base image's bind-tools and is older than Alpine's fix, which
-# the image scan fails on; the floor makes apk upgrade it. Drop it once the base ships 1.22.3-r0.
-RUN apk add --no-cache "krb5-libs>=1.22.3-r0" "libxml2>=2.13.9-r5" python3 py3-pip
+# renault-api needs Python 3 + build deps for its crypto/aiohttp wheels. The floors force apk
+# past the base image's stale busybox/openssl/krb5-libs/libxml2, which the image scan fails on;
+# drop each once the base ships the fixed version.
+RUN apk add --no-cache "krb5-libs>=1.22.3-r0" "libxml2>=2.13.9-r5" "busybox>=1.37.0-r32" "openssl>=3.5.10-r0" python3 py3-pip
 
 # requirements.txt is a fully-resolved, hash-pinned lockfile (generated from requirements.in
 # with `uv pip compile --generate-hashes --python-version 3.14 --python-platform linux`), so
