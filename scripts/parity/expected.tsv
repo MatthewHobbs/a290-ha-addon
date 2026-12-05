@@ -44,6 +44,11 @@ model	alpine_a290/dashboards/Images/Map Markers/*	r5	only	6	r5's map markers per
 local	BACKLOG.md	a290	only	1	a290's own backlog; r5 tracks work in its issues
 local	docs/adr/0001-what-this-add-on-is-why-and-how.md	both	*	227	each repo's own retrospective record: the decisions and the evidence differ where the two cars and the two histories do
 
+# ---------------------------------------------------------------- dependencies (a290 leads the Dependabot bumps)
+# Transient pending rows: delete each on the recount once r5 mirrors the same bump.
+pending	alpine_a290/app/requirements.in	both	*	2	PyYAML 6.0.4 on a290 (Dependabot), r5 still pins 6.0.3. Target: r5 #224, then delete on recount
+pending	alpine_a290/app/requirements.txt	both	*	150	the pyyaml 6.0.4 pin and its wheel hashes on a290; r5 still pins 6.0.3. Target: r5 #224, then delete on recount
+
 # ---------------------------------------------------------------- add-on config
 model	alpine_a290/config.yaml	r5	re:car_render	2	r5's render picker (see Images/Models)
 model	alpine_a290/run.sh	r5	re:CAR_RENDER	1	r5's render picker
