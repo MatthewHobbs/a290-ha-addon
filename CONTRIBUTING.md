@@ -62,12 +62,13 @@ lives in `renault-mqtt`, shared with the r5 add-on. The Dockerfile pins it by fu
 any runtime change, with the container boot.
 
 **CI tools.** The workflows and the justfile pin pytest, pytest-cov, bandit, pip-audit, playwright,
-ruff and Trivy's version, and nothing bumps them: Dependabot reads `uses:` action pins and
+ruff, Prettier and Trivy's version, and nothing bumps them: Dependabot reads `uses:` action pins and
 manifests, not versions quoted inside a workflow step or a justfile recipe. Raise them by hand,
 together, when a release matters — a major one separately. Workflow steps that need runtime
 packages install the hash-locked `requirements.txt`, never a hand pin, so runtime Python stays
 Dependabot's alone. ruff's version lives in `ruff.toml` (`required-version`), which `just lint`
-runs, and moves with its action's pin. The workflows' Python stays on 3.14, the add-on runtime's;
+runs, and moves with its action's pin. Prettier's version is written in the justfile and in
+`ci.yaml`; change both together. The workflows' Python stays on 3.14, the add-on runtime's;
 when the base image moves, move `python-version` with it.
 
 **`renault-api` follows upstream.** Dependabot proposes it weekly in a group of its own, so each
@@ -92,7 +93,7 @@ What is known about the A290 endpoints:
   declared (it works on the car, response in 12s), and `hvac-settings` is now `None`.
 - The add-on's guards stay regardless. DOCS.md and README.md still say refresh-location may be
   refused (403) on purpose, because one verified car is not every account or region. The v1.23.1
-  circuit breaker guards the *server's* `502000`, which no library release fixes. Confirm on the
+  circuit breaker guards the _server's_ `502000`, which no library release fixes. Confirm on the
   car before removing it.
 
 ## Local checks: run the full suite before pushing
@@ -103,11 +104,13 @@ that every file and symbol [the decision record](docs/adr/0001-what-this-add-on-
 still exists (`just adr`), and hold code comments under 50 words. Run all of them locally before
 pushing, not just ruff and pytest. macOS and Linux behave differently (the UI gate has caught
 Linux-only font truncations a local macOS run missed), so a green local partial run is not a green
-CI. `just ci` runs the static gates.
+CI. `just ci` runs the static gates; its Prettier step needs Node.
 
 ```sh
 # lint — `just lint` runs exactly this, with the pinned ruff
-ruff check alpine_a290/app
+ruff check alpine_a290/app alpine_a290/tests scripts ui-tests
+ruff format --check alpine_a290/app alpine_a290/tests scripts ui-tests   # drop --check to fix
+git ls-files -z '*.md' '*.yaml' '*.yml' '*.json' | xargs -0 npx --yes prettier@3.10.2 --check   # --write to fix
 yamllint -c .yamllint alpine_a290 repository.yaml
 hadolint -c .hadolint.yaml alpine_a290/Dockerfile
 shellcheck alpine_a290/run.sh
@@ -276,7 +279,7 @@ image tags and re-run, which rebuilds and repushes. `.trivyignore` is read from 
 so an exception has to land before the tag.
 
 **What reaches users on merge, whatever the version.** Batching holds back the container image
-only. The Supervisor reads the add-on's *files* straight from `main`, so a merge that changes
+only. The Supervisor reads the add-on's _files_ straight from `main`, so a merge that changes
 `config.yaml` (options, schema, `image`, `arch`, `slug`), `build.yaml`, `apparmor.txt`, `DOCS.md`
 or `CHANGELOG.md` is visible to users immediately, while they still run the previous image. Such
 a change must work with the currently released image. Adding an option the old image ignores is
@@ -295,7 +298,7 @@ version literal in code (`main.py` reads `R5_VERSION`, which its release workflo
 
 - **MQTT entity ids.** HA ignores the discovery `object_id`; the real `entity_id` is
   `slug(device name + " " + friendly name)`. Derive ids (for dashboards and tests) from the
-  *names*, not from `object_id`.
+  _names_, not from `object_id`.
 - **Secrets never get logged.** The credentials (My Alpine username/password, VIN, account_id,
   GPS) are sensitive. `debug_dump: true` logs decoded API responses but masks them first (the core's
   `renault_mqtt.debug` key masking plus `renault_mqtt.config.redact`, also applied to every log

@@ -38,14 +38,14 @@ jobs:
     outputs:
       relevant: ${{ steps.filter.outputs.relevant || 'false' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
 
       # The patterns the trigger used to filter on, moved here so the workflow
       # (and so every required check-run) always exists. An allow-list missed
       # dashboards/ once, so it is the whole add-on minus what cannot change a
       # run: prose and the unit tests, which the image does not contain.
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         if: github.event_name == 'pull_request'
         with:
@@ -83,7 +83,7 @@ jobs:
       # `if:` that is false stops the matrix expanding (ui-tests.yaml).
       PILOT_RUN: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || needs.changes.outputs.relevant == 'true' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.PILOT_RUN == 'true'
         with:
           persist-credentials: false
@@ -110,7 +110,7 @@ jobs:
 
       - name: Upload diagnostics
         if: failure() && env.PILOT_RUN == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: supervisor-pilot-${{ matrix.arch }}-${{ matrix.core }}
           path: ${{ runner.temp }}/pilot/diagnostics

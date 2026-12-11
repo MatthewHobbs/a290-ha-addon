@@ -97,7 +97,7 @@ Mushroom tile labels clipping on a phone.
    devices, and on more than half of them, fails the pass by name (`POPUP-NEEDS-RELOAD`): opening
    only after a reload is a defect the reload would otherwise hide. A one-device run (`--devices`)
    cannot tell a flake from a defect, so it never fails on this rule; the `recovered on a fresh
-   document` line still prints. Each pass also prints how many
+document` line still prints. Each pass also prints how many
    devices skipped each pop-up, so a hash that opens nothing anywhere reads as one fact. When a
    pop-up is skipped the log prints `[popup diag]` lines: the capture stage and its timings, every
    document load, the last navigations, recent page errors and failed requests, and whether the
@@ -106,6 +106,7 @@ Mushroom tile labels clipping on a phone.
    and `popup-wedge-always` make a document on which no pop-up opens, to prove the recovery recovers
    a flake and still fails a real defect; `cardmod-once`, `cardmod-each` and `cardmod-always` add a
    synthetic card-mod miss to the main capture, to prove its retry and its rate rule.
+
 5. **Problem-sensor and toggle passes.** The seed is a parked car on a working add-on (Data
    Stale on, Poll Failing and API Auth Failure off) with the demo charger dispatching, so the rest
    of what those sensors switch (the Not Polling and Auth Failure cards, the Last Updated branch

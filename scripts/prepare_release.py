@@ -12,6 +12,7 @@ Usage: prepare_release.py <version> [--dry-run]
        prepare_release.py --self-test
 Exit 0 = written (or would be), 1 = refused with a reason, 2 = could not run.
 """
+
 import os
 import pathlib
 import re
@@ -36,9 +37,9 @@ def unreleased_body(text):
     m = _UNRELEASED.search(text or "")
     if not m:
         return ""
-    rest = text[m.end():]
+    rest = text[m.end() :]
     nxt = re.search(r"^##\s", rest, re.M)
-    return (rest[:nxt.start()] if nxt else rest).strip("\n")
+    return (rest[: nxt.start()] if nxt else rest).strip("\n")
 
 
 def plan(config_text, log_text, version):
@@ -58,8 +59,7 @@ def plan(config_text, log_text, version):
         refusals.append(str(e))
     new_log = release_changelog(log_text, version)
     if new_log is None:
-        refusals.append("CHANGELOG.md has no single `## Unreleased` section with entries in it: "
-                        "nothing to release.")
+        refusals.append("CHANGELOG.md has no single `## Unreleased` section with entries in it: nothing to release.")
     new_config = release_config(config_text, version)
     if new_config is None:
         refusals.append("config.yaml has no `version:` line.")
@@ -79,8 +79,7 @@ def self_test():
         ("nothing unreleased", cfg, "## 1.2.0\n\n- two\n", "1.3.0", "nothing to release"),
         ("empty unreleased", cfg, "## Unreleased\n\n## 1.2.0\n\n- two\n", "1.3.0", "nothing to release"),
         ("config without a version", "name: x\n", log, "1.3.0", "no `version:` line"),
-        ("behind the newest release entry", 'version: "1.0.0"\n', log, "1.1.0",
-         "not above the newest released entry"),
+        ("behind the newest release entry", 'version: "1.0.0"\n', log, "1.1.0", "not above the newest released entry"),
     ]
     for name, c, g, v, needle in cases:
         _, _, got = plan(c, g, v)
@@ -106,13 +105,22 @@ def end_to_end(cfg, log):
     here = pathlib.Path(__file__).resolve().parent
 
     def run(cwd, script, *args):
-        return subprocess.run([sys.executable, str(here / script), *args], cwd=cwd,
-                              capture_output=True, text=True, env={**_clean_env(), "LABELS": ""})
+        return subprocess.run(
+            [sys.executable, str(here / script), *args],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            env={**_clean_env(), "LABELS": ""},
+        )
 
     def git(cwd, *args):
-        subprocess.run(["git", "-c", "commit.gpgsign=false", "-c", "user.name=t",
-                        "-c", "user.email=t@example.invalid", *args], cwd=cwd, check=True,
-                       capture_output=True, env=_clean_env())
+        subprocess.run(
+            ["git", "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+            cwd=cwd,
+            check=True,
+            capture_output=True,
+            env=_clean_env(),
+        )
 
     def repo(d, config, changelog):
         root = pathlib.Path(d)
@@ -133,8 +141,10 @@ def end_to_end(cfg, log):
     for label, config, changelog in (("LF", cfg, log), ("CRLF", crlf_cfg, crlf_log)):
         with tempfile.TemporaryDirectory() as d:
             root = repo(d, config, changelog)
-            if run(d, "prepare_release.py", "1.3.0", "--dry-run").returncode != 0 or \
-                    read(root / "a/config.yaml") != config:
+            if (
+                run(d, "prepare_release.py", "1.3.0", "--dry-run").returncode != 0
+                or read(root / "a/config.yaml") != config
+            ):
                 return f"{label}: --dry-run failed or wrote something"
             got = run(d, "prepare_release.py", "1.3.0")
             if got.returncode != 0:
@@ -146,7 +156,9 @@ def end_to_end(cfg, log):
             git(d, "commit", "-q", "-m", "chore(release): 1.3.0")
             guard = run(d, "docs_sync_check.py", "HEAD~1")
             if guard.returncode != 0:
-                return f"{label}: the guard rejected what the script wrote: {(guard.stdout + guard.stderr).strip()[:200]}"
+                return (
+                    f"{label}: the guard rejected what the script wrote: {(guard.stdout + guard.stderr).strip()[:200]}"
+                )
 
     refusals = [  # (name, config, changelog, args, dirty the tree first, text the refusal must say)
         ("a version that does not go up", cfg, log, ("1.2.0",), False, "not above"),
@@ -165,8 +177,10 @@ def end_to_end(cfg, log):
             got = run(d, "prepare_release.py", *args)
             after = (read(root / "a/config.yaml"), read(root / "a/CHANGELOG.md"))
             if got.returncode != 1 or before != after or why not in got.stderr or "Traceback" in got.stderr:
-                return (f"{name}: want a refusal (exit 1) saying '{why}' that writes nothing, "
-                        f"got exit {got.returncode}: {got.stderr.strip()[:200]}")
+                return (
+                    f"{name}: want a refusal (exit 1) saying '{why}' that writes nothing, "
+                    f"got exit {got.returncode}: {got.stderr.strip()[:200]}"
+                )
     return None
 
 
@@ -190,13 +204,14 @@ def main(argv):
         return 2
     cfg_path, log_path = pathlib.Path(addons[0], "config.yaml"), pathlib.Path(addons[0], "CHANGELOG.md")
 
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", str(cfg_path), str(log_path)],
-                           capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(
+        ["git", "status", "--porcelain", "--", str(cfg_path), str(log_path)], capture_output=True, text=True
+    ).stdout.strip()
     if dirty:
         print(f"refusing: {cfg_path} / {log_path} have uncommitted changes:\n{dirty}", file=sys.stderr)
         return 1
 
-    with open(cfg_path, newline="") as f:   # newline="" keeps CRLF as it is
+    with open(cfg_path, newline="") as f:  # newline="" keeps CRLF as it is
         config_text = f.read()
     with open(log_path, newline="") as f:
         log_text = f.read()
@@ -215,8 +230,10 @@ def main(argv):
         f.write(new_config)
     with open(log_path, "w", newline="") as f:
         f.write(new_log)
-    print(f"Wrote {cfg_path} and {log_path}. Commit them as the whole of the release PR "
-          f"(`chore(release): {version}`); docs_sync_check.py accepts nothing else.")
+    print(
+        f"Wrote {cfg_path} and {log_path}. Commit them as the whole of the release PR "
+        f"(`chore(release): {version}`); docs_sync_check.py accepts nothing else."
+    )
     return 0
 
 

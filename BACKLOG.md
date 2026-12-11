@@ -160,11 +160,11 @@ mirrors.
 Treat every file in `docs/screenshots/` as untested: a plausible picture, not a verified one. Two
 runs of identical code and seed differed as follows.
 
-| Class | Magnitude | Diagnosis |
-|---|---|---|
-| Rasterisation noise | 0.024–0.032% of pixels | identical DOM and size; anti-aliasing |
-| Pop-up visual diff | 1.3–3.1% | same cards and size, large regions differ |
-| Page size differs | 734x5002 vs 724x5454 | same 253 cards, different layout |
+| Class               | Magnitude              | Diagnosis                                 |
+| ------------------- | ---------------------- | ----------------------------------------- |
+| Rasterisation noise | 0.024–0.032% of pixels | identical DOM and size; anti-aliasing     |
+| Pop-up visual diff  | 1.3–3.1%               | same cards and size, large regions differ |
+| Page size differs   | 734x5002 vs 724x5454   | same 253 cards, different layout          |
 
 A byte-exact gate cannot work. A tolerance near 0.5% separates noise from real change.
 **Untested hypothesis:** the size-differing pair is about 10px narrower, which is the signature of
@@ -179,18 +179,6 @@ completeness condition (a known-good card count), as the pop-up gate has.
 Renault requires an emailed code. The add-on shows API Auth Failure and retries on its backoff; it
 cannot complete the flow unattended. Supporting it needs a way to enter the code (an option or a
 service call) and to store the remembered device ids.
-
-## P2 — CI enforces a linter but no format check and no Prettier
-
-**Component:** repo-wide (`justfile`, `.github/workflows/ci.yaml`) · **Size:** 2 · **Logged:** 2026-12-09
-
-Policy is that every project enforces a linter and Prettier in CI. The gap was verified against `justfile` and `ci.yaml`: the `lint` recipe and the Lint job run yamllint, ShellCheck and `ruff check` (rule set `E F W B I` in `ruff.toml`), and the Lint job also runs Hadolint and the HA add-on linter. Neither runs `ruff format --check`, and there is no Prettier anywhere: no config, no `package.json`, no workflow step. The suspected gap is correct. The Python linter is present; only its formatter half is missing.
-
-Prettier does not check Python or shell. Here it would cover the tracked Markdown (README, CONTRIBUTING, `docs/`, `alpine_a290/*.md`, `BACKLOG.md`), YAML (`config.yaml`, `repository.yaml`, workflows, dashboards packages) and JSON (`ui-tests/devices.json`). Ruff covers Python (lint and `ruff format`); ShellCheck covers shell and has no formatter in the gate, so `shfmt` is a further decision. Markdown here is hard-wrapped, so Prettier's `proseWrap` setting needs choosing, and yamllint and Prettier rules must be reconciled so they do not contradict.
-
-Done when `just ci` and the CI Lint job run the same commands (`ruff format --check` at the version pinned in `ruff.toml`, and Prettier at a pinned version with a committed config) and both fail on a deliberately introduced lint error and on a deliberately mis-formatted Python file and Markdown or YAML file. Land it as one PR that formats the existing tree once, so the gate starts green. If the one-off reformat is large, split it: the first slice is `ruff format --check` alone.
-
-Not established: how many files the first format run would change; whether Prettier and the existing `.yamllint` rules conflict; whether `ui-tests` and the `dashboards/*.txt` templates should be in or out of scope. Also seen, not part of this entry: the `justfile` ShellCheck step lists six scripts, the CI "ShellCheck (scripts)" step lists three, so the local gate is stricter than CI there.
 
 ## P3 — The Dockerfile's HEALTHCHECK comment claims the Supervisor acts on it
 

@@ -141,17 +141,20 @@ def load_map(path):
                 raise ConfigError(f"{path}:{n}: side scope must be canonical or derived")
         elif kind in ("path", "legacy", "identity", "mask"):
             if kind == "path" and scope != "*":
-                raise ConfigError(f"{path}:{n}: a path rule's scope must be `*`, got {scope!r}. Path rules are "
-                                  f"global: a scope names canonical paths, but a path rule rewrites derived "
-                                  f"names before any canonical path exists, so it could not be honoured")
+                raise ConfigError(
+                    f"{path}:{n}: a path rule's scope must be `*`, got {scope!r}. Path rules are "
+                    f"global: a scope names canonical paths, but a path rule rewrites derived "
+                    f"names before any canonical path exists, so it could not be honoured"
+                )
             try:
                 rule.regex = re.compile(pattern)
             except re.error as err:
                 raise ConfigError(f"{path}:{n}: bad regex {pattern!r}: {err}") from err
             {"path": pm.path_rules, "mask": pm.mask}.get(kind, pm.content_rules).append(rule)
         else:
-            {"verbatim": pm.verbatim, "skip": pm.skip, "collapse-ws": pm.collapse_ws,
-             "ignore-blank": pm.ignore_blank}[kind].append(rule)
+            {"verbatim": pm.verbatim, "skip": pm.skip, "collapse-ws": pm.collapse_ws, "ignore-blank": pm.ignore_blank}[
+                kind
+            ].append(rule)
     if not (pm.canonical_marker and pm.derived_marker):
         raise ConfigError(f"{path}: needs one `side canonical` and one `side derived` row")
     if pm.canonical_label == pm.derived_label or "both" in (pm.canonical_label, pm.derived_label):
@@ -231,10 +234,16 @@ def list_files(root, walk=False):
     if os.path.exists(os.path.join(root, ".git")):
         inside = _git(root, "rev-parse", "--is-inside-work-tree")
         top = _git(root, "rev-parse", "--show-toplevel")
-        if (inside.returncode or inside.stdout.strip() != b"true" or top.returncode
-                or os.path.realpath(top.stdout.decode("utf-8").strip()) != os.path.realpath(root)):
-            raise ConfigError(f"{root} has a .git but is not the root of a valid git work tree: "
-                              f"{(inside.stderr or top.stderr).decode('utf-8', 'replace').strip()}")
+        if (
+            inside.returncode
+            or inside.stdout.strip() != b"true"
+            or top.returncode
+            or os.path.realpath(top.stdout.decode("utf-8").strip()) != os.path.realpath(root)
+        ):
+            raise ConfigError(
+                f"{root} has a .git but is not the root of a valid git work tree: "
+                f"{(inside.stderr or top.stderr).decode('utf-8', 'replace').strip()}"
+            )
         out = _git(root, "ls-files", "-s", "-z")
         if out.returncode:
             raise ConfigError(f"{root}: git ls-files failed: {out.stderr.decode('utf-8', 'replace').strip()}")
@@ -248,15 +257,18 @@ def list_files(root, walk=False):
         # which dropping would let pass; lexists, so a tracked but dangling symlink still counts.
         missing = sorted(p for p in files if not os.path.lexists(os.path.join(root, p)))
         if missing:
-            raise ConfigError(f"{root}: tracked but missing from the working tree (an unstaged deletion?): "
-                              f"{', '.join(missing)}. Restore it, or stage the deletion so it is compared as one")
+            raise ConfigError(
+                f"{root}: tracked but missing from the working tree (an unstaged deletion?): "
+                f"{', '.join(missing)}. Restore it, or stage the deletion so it is compared as one"
+            )
         gitlinks = sorted(p for p, mode in files.items() if mode == "160000")
         if gitlinks:
             raise ConfigError(f"{root}: submodules are not compared: {', '.join(gitlinks)}")
         return files, "git: tracked files and modes"
     if not walk:
-        raise ConfigError(f"{root} is not a git checkout. Point at one, or pass --walk to compare every "
-                          f"file under it (junk included)")
+        raise ConfigError(
+            f"{root} is not a git checkout. Point at one, or pass --walk to compare every file under it (junk included)"
+        )
     files = {}
     for dirpath, dirs, names in os.walk(root):
         # A symlink to a directory is listed under dirs and never descended: it is an entry itself,
@@ -347,14 +359,14 @@ def py_symbols(text):
 
 @dataclass
 class Item:
-    path: str          # canonical-named path
-    side: str          # a side label, or "both" for a binary difference
-    kind: str          # line | only | binary | mode
+    path: str  # canonical-named path
+    side: str  # a side label, or "both" for a binary difference
+    kind: str  # line | only | binary | mode
     lineno: int = 0
     text: str = ""
     symbol: str | None = None
-    source: str = ""   # the file this item came from, as that repo names it
-    hunk: tuple = ()   # every line of the contiguous run this line differs in, on its side
+    source: str = ""  # the file this item came from, as that repo names it
+    hunk: tuple = ()  # every line of the contiguous run this line differs in, on its side
     ending: str = "\n"  # the line's terminator; anything else is shown, since it is invisible
 
     def shown(self, width=150):
@@ -391,7 +403,7 @@ def _protected(text):
                     mark(opened, tok.end)
             elif not nesting and tok.type in (tokenize.STRING, tokenize.COMMENT):
                 mark(tok.start, tok.end)
-    except (tokenize.TokenError, SyntaxError, IndexError):
+    except tokenize.TokenError, SyntaxError, IndexError:
         return None
     return spans
 
@@ -430,8 +442,10 @@ def collapse_python(text_c, text_d, rel):
     spans_c, spans_d = _protected(text_c), _protected(text_d)
     if spans_c is None or spans_d is None:
         return None
-    return ([_collapse(x, spans_c.get(i, [])) for i, x in enumerate(text_c.splitlines(), 1)],
-            [_collapse(x, spans_d.get(i, [])) for i, x in enumerate(text_d.splitlines(), 1)])
+    return (
+        [_collapse(x, spans_c.get(i, [])) for i, x in enumerate(text_c.splitlines(), 1)],
+        [_collapse(x, spans_d.get(i, [])) for i, x in enumerate(text_d.splitlines(), 1)],
+    )
 
 
 def _by_canonical_path(files, rename, label):
@@ -441,8 +455,10 @@ def _by_canonical_path(files, rename, label):
     for own, mode in sorted(files.items()):
         key = rename(own)
         if key in out:
-            raise ConfigError(f"{label} tree: {out[key][0]} and {own} both map to {key}; one of them would "
-                              f"never be compared. Rename one, or fix the path rules in map.tsv")
+            raise ConfigError(
+                f"{label} tree: {out[key][0]} and {own} both map to {key}; one of them would "
+                f"never be compared. Rename one, or fix the path rules in map.tsv"
+            )
         out[key] = (own, mode)
     return out
 
@@ -473,8 +489,15 @@ def compare(canonical, derived, pm, walk=False):
             continue
         mode_c, mode_d = can[rel][1], der[rel][1]
         if mode_c != mode_d:
-            items.append(Item(rel, "both", "mode", source=rel,
-                              text=f"<mode {mode_c} in {pm.canonical_label}, {mode_d} in {pm.derived_label}>"))
+            items.append(
+                Item(
+                    rel,
+                    "both",
+                    "mode",
+                    source=rel,
+                    text=f"<mode {mode_c} in {pm.canonical_label}, {mode_d} in {pm.derived_label}>",
+                )
+            )
         raw_c, raw_d = read_bytes(canonical, rel), read_bytes(derived, der_files[rel])
         if raw_c == raw_d:
             continue
@@ -511,12 +534,24 @@ def compare(canonical, derived, pm, walk=False):
             for i in range(i1, i2):
                 # A blank line is only ignorable when its terminator is the plain one.
                 if not (ignore_blank and not lines_c[i].strip() and ends_c[i] == "\n"):
-                    items.append(Item(rel, pm.canonical_label, "line", i + 1, lines_c[i], sym_c.get(i + 1), rel,
-                                      hunk, ends_c[i]))
+                    items.append(
+                        Item(rel, pm.canonical_label, "line", i + 1, lines_c[i], sym_c.get(i + 1), rel, hunk, ends_c[i])
+                    )
             for j in range(j1, j2):
                 if not (ignore_blank and not lines_d[j].strip() and ends_d[j] == "\n"):
-                    items.append(Item(rel, pm.derived_label, "line", j + 1, lines_d[j], sym_d.get(j + 1),
-                                      der_files[rel], hunk, ends_d[j]))
+                    items.append(
+                        Item(
+                            rel,
+                            pm.derived_label,
+                            "line",
+                            j + 1,
+                            lines_d[j],
+                            sym_d.get(j + 1),
+                            der_files[rel],
+                            hunk,
+                            ends_d[j],
+                        )
+                    )
     return items
 
 
@@ -527,7 +562,7 @@ def _split_lines(text):
     for raw in text.splitlines(keepends=True):
         body = raw.splitlines()[0]
         bodies.append(body)
-        ends.append(raw[len(body):])
+        ends.append(raw[len(body) :])
     return bodies, ends
 
 
@@ -583,13 +618,17 @@ def report(items, entries, unlisted, show_all, pm):
     ok = not (unlisted or stale or miscounted or idle_rules)
 
     for rule in idle_rules:
-        print(f"STALE     map.tsv:{rule.lineno} [{rule.kind}] {rule.pattern} rewrote nothing; the derived tree "
-              f"no longer uses that name, so delete the rule. Why was: {rule.why}")
+        print(
+            f"STALE     map.tsv:{rule.lineno} [{rule.kind}] {rule.pattern} rewrote nothing; the derived tree "
+            f"no longer uses that name, so delete the rule. Why was: {rule.why}"
+        )
     for item in unlisted:
         print(f"UNLISTED  {item.where()} [{item.symbol or '-'}]: {item.shown()}")
     for e in stale:
-        print(f"STALE     {e.label()} covers nothing now; the difference it excused is gone, so delete "
-              f"the entry. Reason was: {e.reason}")
+        print(
+            f"STALE     {e.label()} covers nothing now; the difference it excused is gone, so delete "
+            f"the entry. Reason was: {e.reason}"
+        )
     for e in miscounted:
         print(f"COUNT     {e.label()} lists {e.count}, covers {len(e.hits)}:")
         for item in e.hits[:40]:
@@ -607,9 +646,11 @@ def report(items, entries, unlisted, show_all, pm):
         c[1] += len(e.hits)
     unguarded = sorted({e.path for e in entries if e.count is None})
     print()
-    print(f"parity: {len(items)} differing items, {len(entries)} expected entries, "
-          f"{len(unlisted)} unlisted, {len(stale)} stale, {len(miscounted)} miscounted, "
-          f"{len(idle_rules)} stale map rules")
+    print(
+        f"parity: {len(items)} differing items, {len(entries)} expected entries, "
+        f"{len(unlisted)} unlisted, {len(stale)} stale, {len(miscounted)} miscounted, "
+        f"{len(idle_rules)} stale map rules"
+    )
     for cat in CATEGORIES:
         if cat in by_cat:
             print(f"  {cat:8s} {by_cat[cat][0]:4d} entries covering {by_cat[cat][1]:5d} items")
@@ -649,8 +690,10 @@ def detect_roles(self_root, twin_root, pm):
         return self_root, twin_root
     if has[twin_root] and der[self_root] and not has[self_root]:
         return twin_root, self_root
-    raise ConfigError(f"cannot tell which tree is canonical: expected exactly one to hold "
-                      f"{pm.canonical_marker} and the other {pm.derived_marker}")
+    raise ConfigError(
+        f"cannot tell which tree is canonical: expected exactly one to hold "
+        f"{pm.canonical_marker} and the other {pm.derived_marker}"
+    )
 
 
 def run(self_root, twin_root, config_dir, show_all=False, draft=False, walk=False):
@@ -678,20 +721,25 @@ def self_test():
     """Prove each failure mode can fire. A check that cannot fail is not a check."""
     import contextlib
 
-    cmap = "\n".join([
-        "side\tcanonical\tcar_a/config.yaml\taa\tcanonical tree marker",
-        "side\tderived\tcar_b/config.yaml\tbb\tderived tree marker",
-        "path\t*\t^car_b/\tcar_a/\tadd-on directory",
-        "identity\t*\t\\bB_\tA_\tenv prefix",
-        "verbatim\tshared.py\t-\t-\tmust be byte-identical",
-        "ignore-blank\t*\t-\t-\tblank lines carry no meaning",
-    ]) + "\n"
+    cmap = (
+        "\n".join(
+            [
+                "side\tcanonical\tcar_a/config.yaml\taa\tcanonical tree marker",
+                "side\tderived\tcar_b/config.yaml\tbb\tderived tree marker",
+                "path\t*\t^car_b/\tcar_a/\tadd-on directory",
+                "identity\t*\t\\bB_\tA_\tenv prefix",
+                "verbatim\tshared.py\t-\t-\tmust be byte-identical",
+                "ignore-blank\t*\t-\t-\tblank lines carry no meaning",
+            ]
+        )
+        + "\n"
+    )
     base = {
         "config.yaml": "name: x\n",
         "app.py": "import os\n\nKEEP = 1\n\n\ndef f():\n    return os.environ['{P}X']\n",
         "shared.py": "# mentions B_ and A_ alike\n",
     }
-    listed = ("model\tcar_a/config.yaml\tboth\tre:^version\t2\tversion strings differ per add-on release\n")
+    listed = "model\tcar_a/config.yaml\tboth\tre:^version\t2\tversion strings differ per add-on release\n"
 
     def build(tmp, mutate=None, expected=listed, extra_only=False, extra_map="", git=False, after_add=None):
         a, b, cfg = (os.path.join(tmp, d) for d in ("a", "b", "cfg"))
@@ -727,12 +775,14 @@ def self_test():
                 _write(root, f"{car}/run.sh", "#!/bin/sh\nexec python3 app.py\n")
                 os.chmod(os.path.join(root, car, "run.sh"), 0o644)
             os.chmod(os.path.join(a, "car_a", "run.sh"), mode_a)
+
         return mutate
 
     def catalog(a_line, b_line):
         def mutate(a, b):
             _write(a, "car_a/cat.py", f"T = {{\n{a_line}\n}}\n")
             _write(b, "car_b/cat.py", f"T = {{\n{b_line}\n}}\n")
+
         return mutate
 
     def links(text_a, text_b, target=True):
@@ -741,6 +791,7 @@ def self_test():
                 if target:
                     _write(root, f"{car}/target.txt", "same\n")
                 os.symlink(text, os.path.join(root, car, "link"))
+
         return mutate
 
     collapse_map = "collapse-ws\tcar_a/cat.py\t-\t-\talignment only\n"
@@ -750,72 +801,164 @@ def self_test():
     cases = [
         ("identical trees apart from a listed difference pass", {}, True, None),
         ("the same trees pass when run from the derived side", {"swap": True}, True, None),
-        ("an unlisted changed line fails, naming file and line",
-         {"mutate": lambda a, b: _write(b, "car_b/app.py", base["app.py"].replace("{P}", "B_")
-                                        .replace("KEEP = 1", "KEEP = 2"))}, False, "car_b/app.py:3"),
-        ("an entry whose difference is gone fails as stale",
-         {"expected": listed + "pending\tcar_a/app.py\tboth\tpy:f\t2\tdrift that was fixed. Target: gone\n"},
-         False, "STALE"),
-        ("a count that no longer matches fails",
-         {"expected": listed.replace("\t2\t", "\t1\t")}, False, "COUNT"),
-        ("a verbatim file differing only by a normalised token still fails",
-         {"mutate": lambda a, b: _write(a, "shared.py", "# mentions A_ and A_ alike\n")}, False, "shared.py:1"),
+        (
+            "an unlisted changed line fails, naming file and line",
+            {
+                "mutate": lambda a, b: _write(
+                    b, "car_b/app.py", base["app.py"].replace("{P}", "B_").replace("KEEP = 1", "KEEP = 2")
+                )
+            },
+            False,
+            "car_b/app.py:3",
+        ),
+        (
+            "an entry whose difference is gone fails as stale",
+            {"expected": listed + "pending\tcar_a/app.py\tboth\tpy:f\t2\tdrift that was fixed. Target: gone\n"},
+            False,
+            "STALE",
+        ),
+        ("a count that no longer matches fails", {"expected": listed.replace("\t2\t", "\t1\t")}, False, "COUNT"),
+        (
+            "a verbatim file differing only by a normalised token still fails",
+            {"mutate": lambda a, b: _write(a, "shared.py", "# mentions A_ and A_ alike\n")},
+            False,
+            "shared.py:1",
+        ),
         ("a file present on one side only fails until listed", {"extra_only": True}, False, "<only in bb>"),
-        ("a path rule with a scope other than * is refused",
-         {"extra_map": "path\tcar_a/app.py\t^car_b/x$\tcar_a/x\ta scope a path rule cannot honour\n"},
-         None, "a path rule's scope must be `*`"),
-        ("a map rule that rewrites nothing fails as stale",
-         {"extra_map": "identity\t*\t\\bC_\tA_\ta prefix the derived tree no longer uses\n"}, False, "map.tsv:7"),
-        ("a pending entry without a Target: is refused", {"expected": listed.replace(
-            "model", "pending")}, None, "Target:"),
-        ("two derived files that normalise to one path are refused, naming both",
-         {"mutate": lambda a, b: _write(b, "car_a/app.py", "different\n")}, None,
-         "car_a/app.py and car_b/app.py both map to car_a/app.py"),
-        ("an entrypoint executable on one side only fails (walk)",
-         {"mutate": run_sh(0o755)}, False, "<mode 100755 in aa, 100644 in bb>"),
-        ("an entrypoint executable on one side only fails (git, tracked modes)",
-         {"mutate": run_sh(0o755), "git": True, "walk": False}, False, "<mode 100755 in aa, 100644 in bb>"),
-        ("a mode difference passes once an entry names it",
-         {"mutate": run_sh(0o755), "expected": listed + mode_entry}, True, None),
-        ("collapse-ws ignores alignment between tokens",
-         {"mutate": catalog('    "k":  ("Charging Power", 1),', '    "k": ("Charging Power", 1),'),
-          "extra_map": collapse_map}, True, None),
-        ("collapse-ws keeps spacing inside a string literal exact",
-         {"mutate": catalog('    "k": ("Charging  Power", 1),', '    "k": ("Charging Power", 1),'),
-          "extra_map": collapse_map}, False, "car_a/cat.py:2"),
-        ("a mask hides the pin but not the action name it belongs to",
-         {"mutate": lambda a, b: (_write(a, "car_a/wf.yml", "uses: act/one@aaaaaaaa  # v1.2.3\n"),
-                                  _write(b, "car_b/wf.yml", "uses: act/one@bbbbbbbb  # v1.2.9\n")),
-          "extra_map": mask_map}, True, None),
-        ("a mask does not hide a different action",
-         {"mutate": lambda a, b: (_write(a, "car_a/wf.yml", "uses: act/one@aaaaaaaa  # v1.2.3\n"),
-                                  _write(b, "car_b/wf.yml", "uses: act/two@aaaaaaaa  # v1.2.3\n")),
-          "extra_map": mask_map}, False, "car_a/wf.yml:1"),
-        ("a tree that is not a git checkout is refused without --walk",
-         {"walk": False}, None, "--walk"),
-        ("a tracked file deleted but not staged is refused, naming it (git)",
-         {"git": True, "walk": False, "after_add": lambda a, b: os.remove(os.path.join(b, "car_b/app.py"))},
-         None, "car_b/app.py"),
-        ("symlinks with the same target but different link text differ (walk)",
-         {"mutate": links("target.txt", "./target.txt")}, False, "car_a/link:1"),
-        ("symlinks with the same target but different link text differ (git)",
-         {"mutate": links("target.txt", "./target.txt"), "git": True, "walk": False}, False, "car_a/link:1"),
-        ("identical symlinks pass",
-         {"mutate": links("target.txt", "target.txt")}, True, None),
-        ("a dangling symlink is kept and compared by its link text",
-         {"mutate": links("gone-a", "gone-b", target=False)}, False, "car_a/link:1"),
-        ("a missing final newline fails",
-         {"mutate": lambda a, b: (_write(a, "car_a/nl.txt", "x\n"), _write(b, "car_b/nl.txt", "x"))},
-         False, "line ends ''"),
-        ("LF against CRLF fails",
-         {"mutate": lambda a, b: (_write(a, "car_a/nl.txt", "x\ny\n"), _write(b, "car_b/nl.txt", "x\r\ny\r\n"))},
-         False, r"line ends '\r\n'"),
-        ("a blank line that differs only by its terminator is not ignored",
-         {"mutate": lambda a, b: (_write(a, "car_a/nl.txt", "x\n\ny\n"), _write(b, "car_b/nl.txt", "x\n\r\ny\n"))},
-         False, "car_b/nl.txt:2"),
-        ("a tree whose .git is not a valid work tree is refused",
-         {"mutate": lambda a, b: os.makedirs(os.path.join(a, ".git")), "walk": False}, None,
-         "not the root of a valid git work tree"),
+        (
+            "a path rule with a scope other than * is refused",
+            {"extra_map": "path\tcar_a/app.py\t^car_b/x$\tcar_a/x\ta scope a path rule cannot honour\n"},
+            None,
+            "a path rule's scope must be `*`",
+        ),
+        (
+            "a map rule that rewrites nothing fails as stale",
+            {"extra_map": "identity\t*\t\\bC_\tA_\ta prefix the derived tree no longer uses\n"},
+            False,
+            "map.tsv:7",
+        ),
+        (
+            "a pending entry without a Target: is refused",
+            {"expected": listed.replace("model", "pending")},
+            None,
+            "Target:",
+        ),
+        (
+            "two derived files that normalise to one path are refused, naming both",
+            {"mutate": lambda a, b: _write(b, "car_a/app.py", "different\n")},
+            None,
+            "car_a/app.py and car_b/app.py both map to car_a/app.py",
+        ),
+        (
+            "an entrypoint executable on one side only fails (walk)",
+            {"mutate": run_sh(0o755)},
+            False,
+            "<mode 100755 in aa, 100644 in bb>",
+        ),
+        (
+            "an entrypoint executable on one side only fails (git, tracked modes)",
+            {"mutate": run_sh(0o755), "git": True, "walk": False},
+            False,
+            "<mode 100755 in aa, 100644 in bb>",
+        ),
+        (
+            "a mode difference passes once an entry names it",
+            {"mutate": run_sh(0o755), "expected": listed + mode_entry},
+            True,
+            None,
+        ),
+        (
+            "collapse-ws ignores alignment between tokens",
+            {
+                "mutate": catalog('    "k":  ("Charging Power", 1),', '    "k": ("Charging Power", 1),'),
+                "extra_map": collapse_map,
+            },
+            True,
+            None,
+        ),
+        (
+            "collapse-ws keeps spacing inside a string literal exact",
+            {
+                "mutate": catalog('    "k": ("Charging  Power", 1),', '    "k": ("Charging Power", 1),'),
+                "extra_map": collapse_map,
+            },
+            False,
+            "car_a/cat.py:2",
+        ),
+        (
+            "a mask hides the pin but not the action name it belongs to",
+            {
+                "mutate": lambda a, b: (
+                    _write(a, "car_a/wf.yml", "uses: act/one@aaaaaaaa  # v1.2.3\n"),
+                    _write(b, "car_b/wf.yml", "uses: act/one@bbbbbbbb  # v1.2.9\n"),
+                ),
+                "extra_map": mask_map,
+            },
+            True,
+            None,
+        ),
+        (
+            "a mask does not hide a different action",
+            {
+                "mutate": lambda a, b: (
+                    _write(a, "car_a/wf.yml", "uses: act/one@aaaaaaaa  # v1.2.3\n"),
+                    _write(b, "car_b/wf.yml", "uses: act/two@aaaaaaaa  # v1.2.3\n"),
+                ),
+                "extra_map": mask_map,
+            },
+            False,
+            "car_a/wf.yml:1",
+        ),
+        ("a tree that is not a git checkout is refused without --walk", {"walk": False}, None, "--walk"),
+        (
+            "a tracked file deleted but not staged is refused, naming it (git)",
+            {"git": True, "walk": False, "after_add": lambda a, b: os.remove(os.path.join(b, "car_b/app.py"))},
+            None,
+            "car_b/app.py",
+        ),
+        (
+            "symlinks with the same target but different link text differ (walk)",
+            {"mutate": links("target.txt", "./target.txt")},
+            False,
+            "car_a/link:1",
+        ),
+        (
+            "symlinks with the same target but different link text differ (git)",
+            {"mutate": links("target.txt", "./target.txt"), "git": True, "walk": False},
+            False,
+            "car_a/link:1",
+        ),
+        ("identical symlinks pass", {"mutate": links("target.txt", "target.txt")}, True, None),
+        (
+            "a dangling symlink is kept and compared by its link text",
+            {"mutate": links("gone-a", "gone-b", target=False)},
+            False,
+            "car_a/link:1",
+        ),
+        (
+            "a missing final newline fails",
+            {"mutate": lambda a, b: (_write(a, "car_a/nl.txt", "x\n"), _write(b, "car_b/nl.txt", "x"))},
+            False,
+            "line ends ''",
+        ),
+        (
+            "LF against CRLF fails",
+            {"mutate": lambda a, b: (_write(a, "car_a/nl.txt", "x\ny\n"), _write(b, "car_b/nl.txt", "x\r\ny\r\n"))},
+            False,
+            r"line ends '\r\n'",
+        ),
+        (
+            "a blank line that differs only by its terminator is not ignored",
+            {"mutate": lambda a, b: (_write(a, "car_a/nl.txt", "x\n\ny\n"), _write(b, "car_b/nl.txt", "x\n\r\ny\n"))},
+            False,
+            "car_b/nl.txt:2",
+        ),
+        (
+            "a tree whose .git is not a valid work tree is refused",
+            {"mutate": lambda a, b: os.makedirs(os.path.join(a, ".git")), "walk": False},
+            None,
+            "not the root of a valid git work tree",
+        ),
     ]
     failures = 0
     for name, kw, want, needle in cases:
@@ -839,17 +982,23 @@ def self_test():
 def main(argv=None):
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--self", dest="self_root", default=os.path.dirname(here),
-                    help="this repository's root (default: the parent of scripts/)")
+    ap.add_argument(
+        "--self",
+        dest="self_root",
+        default=os.path.dirname(here),
+        help="this repository's root (default: the parent of scripts/)",
+    )
     ap.add_argument("--twin", help="the other add-on repository's root")
-    ap.add_argument("--config", help="directory holding map.tsv and expected.tsv "
-                                     "(default: <self>/scripts/parity)")
+    ap.add_argument("--config", help="directory holding map.tsv and expected.tsv (default: <self>/scripts/parity)")
     ap.add_argument("--show-all", action="store_true", help="also print every entry and what it covers")
     ap.add_argument("--draft", action="store_true", help="print draft rows for unlisted differences")
     ap.add_argument("--self-test", action="store_true", help="prove the check can fail, then exit")
-    ap.add_argument("--walk", action="store_true",
-                    help="allow a tree that is not a git checkout; every file under it is compared, junk "
-                         "included, with modes read from the file system. Without it such a tree is refused")
+    ap.add_argument(
+        "--walk",
+        action="store_true",
+        help="allow a tree that is not a git checkout; every file under it is compared, junk "
+        "included, with modes read from the file system. Without it such a tree is refused",
+    )
     args = ap.parse_args(argv)
     if args.self_test:
         return 0 if self_test() else 1

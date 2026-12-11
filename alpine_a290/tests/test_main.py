@@ -4,6 +4,7 @@ Focus on the pure logic that has bitten us before or would silently break a
 dashboard tile: the Last Charge data-key contract, plug-suspect detection, enum
 decoding, schedule summaries and unit conversion.
 """
+
 import catalog
 import main
 import pytest
@@ -59,16 +60,22 @@ def test_not_charging():
 # --------------------------------------------------------------------------- #
 def test_charge_schedule_fields_extracts_kcm_settings():
     # chargeModeRq / chargeTimeStart / chargeDuration sit alongside the preconditioning fields
-    settings = {"preconditioningTemperature": 21, "chargeModeRq": "scheduled_charge",
-                "chargeTimeStart": "0420", "chargeDuration": 480}
+    settings = {
+        "preconditioningTemperature": 21,
+        "chargeModeRq": "scheduled_charge",
+        "chargeTimeStart": "0420",
+        "chargeDuration": 480,
+    }
     out = main._charge_schedule_fields(settings)
-    assert out["charge_schedule_mode"] == "Scheduled Charge"   # underscores -> title case
-    assert out["scheduled_charge_start"] == "04:20"            # bare HHMM -> HH:MM
+    assert out["charge_schedule_mode"] == "Scheduled Charge"  # underscores -> title case
+    assert out["scheduled_charge_start"] == "04:20"  # bare HHMM -> HH:MM
     assert out["scheduled_charge_duration"] == 480
     # keys line up with the catalog sensor object_ids (minus the a290_ prefix)
-    expected = {obj[len("a290_"):] for obj in catalog.SENSORS
-                if obj.endswith(("charge_schedule_mode", "scheduled_charge_start",
-                                 "scheduled_charge_duration"))}
+    expected = {
+        obj[len("a290_") :]
+        for obj in catalog.SENSORS
+        if obj.endswith(("charge_schedule_mode", "scheduled_charge_start", "scheduled_charge_duration"))
+    }
     assert set(out) == expected
 
 
@@ -93,14 +100,17 @@ class _HvacSettings:
 
 
 def test_hvac_schedule_fields_active_schedule():
-    settings = _HvacSettings("scheduled_value", [
-        _Sched(False, monday=_Day("T06:00Z")),                       # inactive -> ignored
-        _Sched(True, monday=_Day("T07:00Z"), friday=_Day("0830")),   # active
-    ])
+    settings = _HvacSettings(
+        "scheduled_value",
+        [
+            _Sched(False, monday=_Day("T06:00Z")),  # inactive -> ignored
+            _Sched(True, monday=_Day("T07:00Z"), friday=_Day("0830")),  # active
+        ],
+    )
     out = main._hvac_schedule_fields(settings)
     assert out["climate_schedule_mode"] == "Scheduled Value"
-    assert out["climate_ready_time"] == "Mon 07:00, Fri 08:30"       # only the active schedule
-    expected = {obj[len("a290_"):] for obj in catalog.SENSORS if obj.startswith("a290_climate_")}
+    assert out["climate_ready_time"] == "Mon 07:00, Fri 08:30"  # only the active schedule
+    expected = {obj[len("a290_") :] for obj in catalog.SENSORS if obj.startswith("a290_climate_")}
     assert set(out) == expected
 
 
@@ -117,7 +127,7 @@ def test_last_charge_data_keys_match_sensor_object_ids(monkeypatch):
     lc = charge.update_charge_session(state, Battery(80, 0.0, 40.0), 52.0, charging=False)
 
     produced = set(lc)
-    expected = {obj[len("a290_"):] for obj in catalog.SENSORS if "last_charge" in obj}
+    expected = {obj[len("a290_") :] for obj in catalog.SENSORS if "last_charge" in obj}
     assert produced == expected
     assert not any(k.startswith("a290_") for k in produced)
 
@@ -126,7 +136,7 @@ def test_last_charge_data_keys_match_sensor_object_ids(monkeypatch):
 # control buttons
 # --------------------------------------------------------------------------- #
 def test_command_actions_cover_every_button():
-    assert {obj[len("a290_"):] for obj in main.ACTION_BUTTONS} == set(main.COMMAND_ACTIONS)
+    assert {obj[len("a290_") :] for obj in main.ACTION_BUTTONS} == set(main.COMMAND_ACTIONS)
 
 
 def test_command_actions_call_real_renault_api_methods(monkeypatch):
@@ -142,6 +152,7 @@ def test_command_actions_call_real_renault_api_methods(monkeypatch):
 
             async def _noop(*a, **k):
                 return None
+
             return _noop
 
         async def get_charge_schedule(self):
@@ -164,12 +175,15 @@ def test_precondition_temp_reads_the_option(monkeypatch):
     assert main._precondition_temp() == 18.0
 
 
-@pytest.mark.parametrize("options,expected_temp,expected_acct", [
-    ({}, None, ""),
-    ({"precondition_temperature": None, "account_id": None}, None, ""),
-    ({"precondition_temperature": "", "account_id": ""}, None, ""),
-    ({"precondition_temperature": 22, "account_id": "acct-42"}, 22.0, "acct-42"),
-])
+@pytest.mark.parametrize(
+    "options,expected_temp,expected_acct",
+    [
+        ({}, None, ""),
+        ({"precondition_temperature": None, "account_id": None}, None, ""),
+        ({"precondition_temperature": "", "account_id": ""}, None, ""),
+        ({"precondition_temperature": 22, "account_id": "acct-42"}, 22.0, "acct-42"),
+    ],
+)
 def test_run_sh_normalises_bashio_null_for_optional_settings(
     tmp_path, monkeypatch, options, expected_temp, expected_acct
 ):
@@ -226,7 +240,9 @@ source "{run_sh}"
     proc = subprocess.run(
         ["bash", "-c", script],
         env={**os.environ, "OPTIONS_JSON": json.dumps(options)},
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     exported = json.loads(proc.stdout.strip())
     monkeypatch.setenv("A290_PRECONDITION_TEMPERATURE", exported["A290_PRECONDITION_TEMPERATURE"])
@@ -256,15 +272,9 @@ def test_every_optional_schema_key_uses_opt_in_run_sh(tmp_path):
     assert opt_keys
 
     run_text = (addon_dir / "run.sh").read_text(encoding="utf-8")
-    raw_keys = sorted(
-        k for k in opt_keys
-        if re.search(rf"bashio::config\s+['\"]?{re.escape(k)}['\"]?\b", run_text)
-    )
+    raw_keys = sorted(k for k in opt_keys if re.search(rf"bashio::config\s+['\"]?{re.escape(k)}['\"]?\b", run_text))
     assert not raw_keys, f"optional schema keys exported with raw bashio::config: {raw_keys}"
-    missing_opt = sorted(
-        k for k in opt_keys
-        if not re.search(rf"\bopt\s+['\"]?{re.escape(k)}['\"]?\b", run_text)
-    )
+    missing_opt = sorted(k for k in opt_keys if not re.search(rf"\bopt\s+['\"]?{re.escape(k)}['\"]?\b", run_text))
     assert not missing_opt, f"optional schema keys not exported via opt(): {missing_opt}"
 
     env_vars = {}
@@ -310,12 +320,14 @@ print("null" if v is None else v, end="")
     fi
 }}
 export PATH="{fake_bin}:$PATH"
-source "{addon_dir / 'run.sh'}"
+source "{addon_dir / "run.sh"}"
 """
     proc = subprocess.run(
         ["bash", "-c", script],
         env={**os.environ, "OPTIONS_JSON": "{}"},
-        capture_output=True, text=True, check=True,
+        capture_output=True,
+        text=True,
+        check=True,
     )
     exported = json.loads(proc.stdout.strip())
     assert exported == {env: "" for env in env_vars.values()}
@@ -323,6 +335,7 @@ source "{addon_dir / 'run.sh'}"
 
 def test_start_climate_sends_the_option_when_set(monkeypatch):
     import asyncio
+
     monkeypatch.setenv("A290_PRECONDITION_TEMPERATURE", "23")
 
     class V:
@@ -340,6 +353,7 @@ def test_start_climate_sends_the_option_when_set(monkeypatch):
 
 def test_start_climate_falls_back_to_the_cars_own_setting(monkeypatch):
     import asyncio
+
     monkeypatch.delenv("A290_PRECONDITION_TEMPERATURE", raising=False)
 
     class V:
@@ -357,6 +371,7 @@ def test_start_climate_falls_back_to_the_cars_own_setting(monkeypatch):
 
 def test_start_climate_falls_back_to_21c_without_a_schedule(monkeypatch):
     import asyncio
+
     monkeypatch.delenv("A290_PRECONDITION_TEMPERATURE", raising=False)
 
     class V:
@@ -376,7 +391,7 @@ def test_start_climate_falls_back_to_21c_without_a_schedule(monkeypatch):
 # writable charge-limit numbers
 # --------------------------------------------------------------------------- #
 def test_number_cmds_match_numbers():
-    assert main.NUMBER_CMDS == {obj[len("a290_"):] for obj in main.NUMBERS}
+    assert main.NUMBER_CMDS == {obj[len("a290_") :] for obj in main.NUMBERS}
 
 
 # --------------------------------------------------------------------------- #
@@ -399,7 +414,7 @@ def test_detect_supported_degrades_and_invalidates_on_login_failure(monkeypatch)
         vs = main.VehicleSession("en_GB")
         supported = await main.detect_supported(vs)
         # falls back to the read-only optional endpoints; no action buttons; session dropped
-            # Data endpoints stay optimistic on a detection failure EXCEPT the pessimistic
+        # Data endpoints stay optimistic on a detection failure EXCEPT the pessimistic
         # ones (hvac-settings), which answer 502000 on every poll when absent.
         assert supported == set(main.OPTIONAL_ENDPOINTS) - main.PESSIMISTIC_ENDPOINTS
         assert not any(ep.startswith("actions/") for ep in supported)
@@ -417,8 +432,12 @@ def test_vehicle_session_wires_transport_login_and_reauthenticates(monkeypatch, 
     import asyncio
 
     calls = {"login": 0, "closed": 0, "sessions": []}
-    settings = {"A290_USERNAME": "driver@example.invalid", "A290_PASSWORD": "test-only",
-                "A290_ACCOUNT_ID": "test-account", "A290_VIN": "test-vin"}
+    settings = {
+        "A290_USERNAME": "driver@example.invalid",
+        "A290_PASSWORD": "test-only",
+        "A290_ACCOUNT_ID": "test-account",
+        "A290_VIN": "test-vin",
+    }
     vehicles = [object(), object()]
     failures = int(first_attempt != "success")
 
@@ -472,7 +491,7 @@ def test_vehicle_session_wires_transport_login_and_reauthenticates(monkeypatch, 
         assert first is again is vehicles[0]
         assert calls["login"] == 1 + failures
 
-        await vs.invalidate()            # drop the session
+        await vs.invalidate()  # drop the session
         assert calls["closed"] == 1 + failures
         assert await vs.vehicle() is vehicles[1]
         assert calls["login"] == 2 + failures

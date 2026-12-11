@@ -17,6 +17,7 @@ does publish betas. A lookup that fails any other way exits 2 rather than passin
 Usage: ha_minimum_check.py <config.yaml> | --self-test
 Exit 0 = compliant, 1 = not compliant, 2 = the check itself could not run (never reported clean).
 """
+
 import io
 import json
 import re
@@ -88,7 +89,10 @@ def check(declared_v, stable_v, lookup=release_problem):
     floor, cap = parse(declared_v), ceiling(stable_v)
     cap_s = ".".join(map(str, cap))
     if floor > cap:
-        return False, f"declared minimum {declared_v} is newer than {cap_s} (the .1 of the month before stable {stable_v})"
+        return (
+            False,
+            f"declared minimum {declared_v} is newer than {cap_s} (the .1 of the month before stable {stable_v})",
+        )
     problem = lookup(declared_v)
     if problem:
         return False, f"declared minimum {problem}"
@@ -97,6 +101,7 @@ def check(declared_v, stable_v, lookup=release_problem):
 
 def _fake_pypi(responses):
     """An offline urlopen: `responses` maps version -> info dict, or an HTTP status to raise."""
+
     def urlopen(req, timeout):
         version = req.full_url.split("/")[-2]
         if req.full_url != PYPI_URL.format(version) or req.get_header("User-agent") != HEADERS["User-Agent"]:
@@ -105,6 +110,7 @@ def _fake_pypi(responses):
         if isinstance(got, int):
             raise urllib.error.HTTPError(req.full_url, got, "fake", None, None)
         return io.BytesIO(json.dumps({"info": got}).encode())
+
     return urlopen
 
 
@@ -116,14 +122,14 @@ def self_test():
 
     cases = [
         ("2026.7.1", "2026.9.3", True),
-        ("2026.8.1", "2026.9.3", True),    # the ceiling itself is allowed
-        ("2026.8.2", "2026.9.3", False),   # past the .1
+        ("2026.8.1", "2026.9.3", True),  # the ceiling itself is allowed
+        ("2026.8.2", "2026.9.3", False),  # past the .1
         ("2026.9.0", "2026.9.3", False),
-        ("2025.12.1", "2026.1.0", True),   # January rolls back to the previous December
+        ("2025.12.1", "2026.1.0", True),  # January rolls back to the previous December
         ("2026.1.1", "2026.1.4", False),
         ("2026.10.1", "2026.11.0", True),  # two-digit months compare numerically, not as text
         ("2026.9.1", "2026.10.2", True),
-        (None, "2026.9.3", False),         # undeclared
+        (None, "2026.9.3", False),  # undeclared
         ("2026.7.999", "2026.9.3", False),  # under the ceiling, but never released
         ("1900.1.1", "2026.9.3", False),
     ]
@@ -142,12 +148,14 @@ def self_test():
             print(f"ha-minimum-check self-test FAILED: accepted malformed {bad!r}", file=sys.stderr)
         except ValueError:
             pass
-    pypi = _fake_pypi({
-        "2026.8.1": {"version": "2026.8.1", "yanked": False},
-        "2026.08.1": {"version": "2026.8.1", "yanked": False},  # PyPI's normalised answer
-        "2026.6.2": {"version": "2026.6.2", "yanked": True},
-        "2026.6.3": 503,
-    })
+    pypi = _fake_pypi(
+        {
+            "2026.8.1": {"version": "2026.8.1", "yanked": False},
+            "2026.08.1": {"version": "2026.8.1", "yanked": False},  # PyPI's normalised answer
+            "2026.6.2": {"version": "2026.6.2", "yanked": True},
+            "2026.6.3": 503,
+        }
+    )
     lookups = [("2026.8.1", True), ("2026.7.999", False), ("2026.08.1", False), ("2026.6.2", False)]
     for v, want in lookups:
         if (release_problem(v, pypi) is None) != want:
@@ -173,7 +181,7 @@ def main(argv):
         return 2
     try:
         d = declared(argv[0])
-        if d is None:                 # undeclared fails on its own, network or not
+        if d is None:  # undeclared fails on its own, network or not
             print("ha-minimum-check: no `homeassistant:` minimum declared in config.yaml")
             return 1
         stable = current_stable()

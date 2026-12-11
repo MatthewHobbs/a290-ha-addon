@@ -1,4 +1,5 @@
 """Put the add-on's app/ dir on sys.path so tests can `import main` / `import deploy`."""
+
 import copy
 import os
 import sys
@@ -20,12 +21,20 @@ def _isolate_module_globals():
     resolve_account, read by redact)."""
     import main
     from renault_mqtt import config, debug, mqtt
+
     # _last_command and _in_flight are the button debounce: left populated, a second press
     # would be dropped and the test would pass while testing nothing. The hvac-settings
     # breaker counts across polls too, so clear it.
-    dict_globals = ((main, "_LATEST"), (main, "_last_command"), (main, "_in_flight"),
-                    (main, "_BREAKERS"), (main, "_BREAKER_FAILS"), (main, "_BREAKER_SKIPS"),
-                    (mqtt, "_MQTT_CTX"), (debug, "_DEBUG_STATE"))
+    dict_globals = (
+        (main, "_LATEST"),
+        (main, "_last_command"),
+        (main, "_in_flight"),
+        (main, "_BREAKERS"),
+        (main, "_BREAKER_FAILS"),
+        (main, "_BREAKER_SKIPS"),
+        (mqtt, "_MQTT_CTX"),
+        (debug, "_DEBUG_STATE"),
+    )
     scalar_globals = ((config, "_DISCOVERED_ACCOUNT_ID"),)
     saved_dicts = {(mod, name): copy.deepcopy(getattr(mod, name)) for mod, name in dict_globals}
     saved_scalars = {(mod, name): getattr(mod, name) for mod, name in scalar_globals}

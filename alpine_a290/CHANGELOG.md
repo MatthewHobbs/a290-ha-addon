@@ -47,7 +47,7 @@
 
 ## 1.30.0
 
-*Never published: its release run failed. Everything below shipped in 1.30.1.*
+_Never published: its release run failed. Everything below shipped in 1.30.1._
 
 - **Base image updated** to the current Home Assistant 3.24 build (Python 3.14.10, curl 8.23.0). No change in behaviour.
 - **Start Climate uses the car's own preconditioning temperature on new installs** (shown as Desired Temp on the dashboard) instead of a fixed 20 °C. Existing installs keep the value already saved (from the Supervisor source); empty `precondition_temperature` to use the car's own, or enter 16–27 °C to override it, and if the car's setting cannot be read the add-on uses 21 °C without logging it.
@@ -123,7 +123,7 @@
   ([#2254](https://github.com/hacf-fr/renault-api/pull/2254),
   [#2255](https://github.com/hacf-fr/renault-api/pull/2255)). `actions/refresh-location` is now
   declared for the car, so the `Endpoint actions/refresh-location for model A5E1AE is not
-  documented` warning at startup goes away, and `hvac-settings` is no longer advertised, so the
+documented` warning at startup goes away, and `hvac-settings` is no longer advertised, so the
   library stops offering an endpoint the server answers `502000` to. The add-on's own guards for
   both stay: Renault's server, not the library, is what fails, and one verified car is not every
   account or region. Also in this release upstream: the sign-in token is treated as expired 60
@@ -191,7 +191,7 @@
   `soc_target` and `soc_min` sensors, an endpoint the car turns out not to support, or the
   location tracker when `publish_location` is switched off) by clearing its retained discovery
   config. If Home Assistant was not running at that moment it never saw the clearance, and the
-  entity sat in the registry as *unavailable* for good. The add-on now re-publishes its discovery
+  entity sat in the registry as _unavailable_ for good. The add-on now re-publishes its discovery
   whenever Home Assistant announces it is online, and sends each retirement in a form Home
   Assistant acts on even for an entity it has never seen in the current run, so such orphans clear
   on the next Home Assistant start.
@@ -214,7 +214,7 @@
   bundled dashboards use. Entities already registered keep the ids they have: on a plain install
   those are the same ids, so nothing changes. If yours already carry a prefix (for example
   `sensor.garage_alpine_a290_battery_level`, from a device put in an area before its entities
-  were first registered), the pin does not rename them; see *Entity ids with an area prefix*
+  were first registered), the pin does not rename them; see _Entity ids with an area prefix_
   under Entities in the docs.
 
 ## 1.28.4
@@ -325,11 +325,11 @@
 ## 1.25.0
 
 - **The dashboard now says "Car Parked" instead of raising an alarm.** The Last Updated tile
-  leads with *when the car last reported* and shows a parking-lights icon with **Car Parked**
+  leads with _when the car last reported_ and shows a parking-lights icon with **Car Parked**
   when it has been asleep, or **Last Updated** with a green connected icon when it is reporting.
   The time is the headline, because that is the useful fact.
 - **The red pulsing "Stale Data" card now means "Not Polling".** It was triggered by
-  `data_stale`, which since v1.24.0 measures how old the *car's* reading is — so it would have
+  `data_stale`, which since v1.24.0 measures how old the _car's_ reading is — so it would have
   pulsed red every night for a car that was simply parked. It now triggers on
   `binary_sensor.alpine_a290_poll_failing`: the add-on cannot reach Renault, which is the case
   actually worth alarming about. Its pop-up spells out the difference.
@@ -351,7 +351,7 @@
   move after a completed journey; battery, range and plug values refresh only while the car is
   awake (briefly after power-on, and during a charge).
 - **Clarifies that `Data Stale` on a parked car is expected, not a fault.** It measures how old
-  the *car's* reading is, so an overnight park will turn it on — the readings really are older
+  the _car's_ reading is, so an overnight park will turn it on — the readings really are older
   than `stale_hours`. `Poll Failing` is the separate signal for "the add-on cannot reach
   Renault". A parked car reads `Data Stale: on` + `Poll Failing: off`, which together mean
   "everything is working, the car simply has not reported since its last journey".
@@ -361,12 +361,12 @@ Documentation only — no behaviour change.
 ## 1.24.0
 
 - **Fixed: a car that stops reporting no longer reads as healthy.** `Data Stale` was wired to
-  whether the *poll* succeeded, and was forced off on every successful poll — so it answered
+  whether the _poll_ succeeded, and was forced off on every successful poll — so it answered
   "can we reach Renault?" and never "is this reading current?". On the vehicle that prompted
   this, the car stopped reporting; the add-on polled successfully every five minutes
   for the next three days, received the same payload each time, and published it as
   fresh. The dashboard showed a battery level well below the car's real one. `Data Stale` now
-  measures the age of the timestamp *inside* the car's own reading, which is the thing
+  measures the age of the timestamp _inside_ the car's own reading, which is the thing
   `stale_hours` was always meant to bound.
 - **New: `binary_sensor.alpine_a290_poll_failing`** takes over the old meaning — the add-on
   cannot reach Renault — using exactly the rule `Data Stale` used to apply, so no alerting is
@@ -374,7 +374,7 @@ Documentation only — no behaviour change.
   problems, point it at `Poll Failing`.** The two conditions are genuinely different: a car
   parked underground goes stale while polling stays perfectly healthy.
 - **New: `sensor.alpine_a290_last_successful_poll`** — when the add-on last got through, next to
-  the existing `Last Updated`, which is when the *car* last reported.
+  the existing `Last Updated`, which is when the _car_ last reported.
 - **Fixed: `Last Updated` no longer invents a timestamp.** A payload that carried no timestamp
   was stamped with the current time, which made staleness permanently unfireable — the same
   failure as the GPS sentinel fixed in 1.23.0, where a fabricated-fresh timestamp silenced the
@@ -387,25 +387,25 @@ Documentation only — no behaviour change.
 - **Actually stops the five-minutely HVAC warning.** 1.23.0 gated the call on whether the car
   advertises the endpoint — but this model advertises `hvac-settings` as supported while the
   server answers `502000` to every call, so the warning carried on unchanged. What the endpoint
-  *does* is the only reliable signal: after three consecutive failures the add-on stops calling
+  _does_ is the only reliable signal: after three consecutive failures the add-on stops calling
   it for the session and says so once. Any success resets the count, so a server-side fix is
   picked up on its own.
 
 ## 1.23.0
 
 - **Fixed: the car could report `not_home` while parked at home.** When the Renault API has no
-  position it does not return an error or a null — it returns an out-of-band *sentinel*:
+  position it does not return an error or a null — it returns an out-of-band _sentinel_:
   latitude `91`, longitude `181`, each exactly one unit past the maximum, carried on a
   genuinely fresh timestamp. The add-on published that as a real coordinate, so the car flipped
   to `not_home` on the drive, and because the timestamp was fresh the GPS-stale guard switched
-  *off* at the same moment — a fresh non-answer is worse than a stale answer, because nothing is
+  _off_ at the same moment — a fresh non-answer is worse than a stale answer, because nothing is
   left to catch it. Coordinates are now validated (range, `0,0` null island, NaN) and a payload
   with no usable fix is rejected, so the last known-good position stays put — and crucially the
-  GPS-activity timestamp is *not* advanced either, so the stale guard stays armed rather than
+  GPS-activity timestamp is _not_ advanced either, so the stale guard stays armed rather than
   being silenced by the very payload that broke the position.
 - **Fixed: a warning every five minutes, forever.** This vehicle (model `A5E1AE`) does not
   advertise the `hvac-settings` endpoint, and calling it returned `502000 "something went
-  wrong"` on every single poll. It is now probed like any other optional endpoint: cars that
+wrong"` on every single poll. It is now probed like any other optional endpoint: cars that
   lack it simply do not get the two climate-schedule sensors, and cars that gain it pick them
   up automatically. No configuration needed.
 
@@ -458,10 +458,10 @@ Documentation only — no behaviour change.
 - **Docs: charge-start confirmed as a no-op under external scheduling.** Live-tested on a real
   A290 — remote charge-start (renault-api 0.5.13) starts a charge only by clearing the car's own
   **built-in** charge timer, so with **Octopus Intelligent** / external scheduling (where the car
-  has no internal programs) the button does nothing and the car stays *Waiting to Charge*. The docs
+  has no internal programs) the button does nothing and the car stays _Waiting to Charge_. The docs
   now say so and point those setups to their tariff's "charge now" (e.g. Octopus **Bump Charge**)
   or the car's physical charge-flap timer button. The button stays published for anyone who uses
-  the car's built-in timer; remote charge-*stop* remains unavailable. No code change.
+  the car's built-in timer; remote charge-_stop_ remains unavailable. No code change.
 
 ## 1.20.0
 
@@ -476,9 +476,9 @@ Documentation only — no behaviour change.
 ## 1.19.2
 
 - **Docs: clarify the charge-start status.** `button.alpine_a290_start_charging` (added in 1.19.0)
-  *requests* an immediate charge by disabling any scheduled-charge programs. On a car with **no
+  _requests_ an immediate charge by disabling any scheduled-charge programs. On a car with **no
   charge schedule set** there may be nothing to disable, so the request can be a no-op — end-to-end
-  charging on the A290 is **not yet confirmed**. Remote charge-*stop* remains unavailable (stop at
+  charging on the A290 is **not yet confirmed**. Remote charge-_stop_ remains unavailable (stop at
   the charger). No code change.
 
 ## 1.19.1
@@ -494,10 +494,10 @@ Documentation only — no behaviour change.
 - **Remote charge-start is now available on the A290.** renault-api 0.5.13 exposes the KCM
   "start via settings" endpoint for the A290 (`A5E1AE`), which was previously forbidden. The
   add-on already carries a gated `Start Charging` control, so on this version it publishes
-  **`button.alpine_a290_start_charging`** automatically. Pressing it *requests* an immediate
+  **`button.alpine_a290_start_charging`** automatically. Pressing it _requests_ an immediate
   charge by disabling any scheduled-charge programs (the same mechanism the R5 uses); on a car
   with no charge schedule this may be a no-op, and end-to-end charging is not yet confirmed (see
-  1.19.2). Remote charge-*stop* remains unavailable on the A290 — stop at the charger.
+  1.19.2). Remote charge-_stop_ remains unavailable on the A290 — stop at the charger.
 
 ## 1.18.2
 
@@ -508,7 +508,7 @@ Documentation only — no behaviour change.
 ## 1.18.1
 
 - **Available Energy now populated even when the car omits it.** The A290's battery data
-  frequently doesn't include `batteryAvailableEnergy`, which left the *Available Energy* sensor
+  frequently doesn't include `batteryAvailableEnergy`, which left the _Available Energy_ sensor
   unknown. It now falls back to an estimate from the battery SoC × your configured
   `battery_capacity_kwh` when the car sends no value.
 
@@ -528,7 +528,7 @@ Internal changes only.
 
 - **Build-provenance attestation and a hash-locked install.** Each release image carries a keyless
   Sigstore attestation (`gh attestation verify oci://ghcr.io/matthewhobbs/alpine_a290:<version>
-  --owner MatthewHobbs`); the mutable `latest` tag is no longer published; dependencies install
+--owner MatthewHobbs`); the mutable `latest` tag is no longer published; dependencies install
   from a hash-pinned `requirements.txt` with `pip --require-hashes`.
 - **Location is now fully opt-out — new `publish_location` option (default on).** Set
   `publish_location: false` and the add-on fetches no GPS, publishes no `device_tracker`, and
@@ -639,14 +639,14 @@ Internal changes only.
   programmed climate schedule — **Climate Schedule Mode** and **Climate Ready Time** (the days
   and times the cabin is set to be preconditioned, e.g. `Mon 07:00, Fri 08:30`). Together with
   the charge-schedule sensors this gives the full "ready to go by" picture. Read-only, shows
-  *unavailable* when no schedule is set; nothing to configure.
+  _unavailable_ when no schedule is set; nothing to configure.
 
 ## 1.10.0
 
 - **New: scheduled-charging sensors.** Three new sensors surface the car's programmed charge
   schedule — **Charge Schedule Mode** (e.g. Scheduled vs Always), **Scheduled Charge Start**
   and **Scheduled Charge Duration** — read from the same settings the app already polls for
-  preconditioning, so no extra API calls and nothing new to configure. They show *unavailable*
+  preconditioning, so no extra API calls and nothing new to configure. They show _unavailable_
   on a car that doesn't expose a schedule.
 
 ## 1.9.0
@@ -729,9 +729,9 @@ UX pass on the dashboards.
   diagnostics — straight from the Home Assistant sidebar, no dashboard required. It's
   **read-only** (it shows the latest poll; it never changes anything) and **auth-gated by
   Home Assistant** (ingress). Served by the poller's own HTTP server, so it needs **no extra
-  Supervisor permissions** and stores **no credentials or raw GPS**. *(This also takes the
+  Supervisor permissions** and stores **no credentials or raw GPS**. _(This also takes the
   add-on's Supervisor security rating from 6 to 8 — ingress is the legitimate way to reach
-  it.)* Config stays on the Configuration tab as before.
+  it.)_ Config stays on the Configuration tab as before.
 
 ## 1.4.8
 
@@ -748,8 +748,8 @@ UX pass on the dashboards.
   every version-bump merge to `main`. The Supervisor now **pulls** the image (via the new
   `image:` in `config.yaml`) instead of **building it on your device** — no more slow
   on-device builds or SD-card wear. Each release also gets a **`v<version>` git tag + GitHub
-  Release**. *(Corrected 2026-07-10: this entry originally also claimed the image was
-  Cosign-signed; no signing/attestation step actually existed — see #49/#50.)*
+  Release**. _(Corrected 2026-07-10: this entry originally also claimed the image was
+  Cosign-signed; no signing/attestation step actually existed — see #49/#50.)_
 
 ## 1.4.6
 
@@ -791,7 +791,7 @@ UX pass on the dashboards.
   can never appear unmasked in a dump.
 - **Docs:** added a **"Before you start"** prerequisites section to `DOCS.md` so the required
   HACS frontend cards are installed **before** a dashboard is deployed (otherwise tiles show
-  *"Custom element doesn't exist"*).
+  _"Custom element doesn't exist"_).
 
 ## 1.4.1
 
@@ -809,7 +809,7 @@ UX pass on the dashboards.
   **writable `number` sliders** (`number.alpine_a290_minimum_soc` 15–45 %,
   `number.alpine_a290_charge_target_soc` 55–100 %) instead of read-only sensors. Moving a
   slider writes to the car via `renault-api`'s `set_battery_soc` (the `soc-levels` endpoint,
-  which the A290 supports — distinct from the forbidden charge-*mode* endpoint); both limits
+  which the A290 supports — distinct from the forbidden charge-_mode_ endpoint); both limits
   are always sent together, with the unchanged one read back first. Published only where the
   car supports `soc-levels`, and optimistic so the slider reflects the new value immediately.
   This brings the **last remaining capability Home Assistant's `renault` integration had over the
@@ -873,7 +873,7 @@ Internal changes only.
 
 ## 1.2.0
 
-- **`deploy_dashboard: both`** — deploy *both* dashboards in one go. The standard dashboard
+- **`deploy_dashboard: both`** — deploy _both_ dashboards in one go. The standard dashboard
   lands at `dashboard_url_path` and the bubble one at `<dashboard_url_path>-bubble`, each
   create-once. `none`/`standard`/`bubble` behave exactly as before.
 
@@ -898,7 +898,7 @@ features from the 0.x line are present; the entries below are retained as docume
   poll logs the decoded response of every readable API endpoint (`get_details`,
   `get_battery_status`, `get_charge_schedule`, …) to help diagnose what the A290 exposes —
   with your VIN, account id, username and identifier/contact fields (registration number,
-  TCU code, email, name, phone, …) redacted. This is the *safe* diagnostic path: the
+  TCU code, email, name, phone, …) redacted. This is the _safe_ diagnostic path: the
   `renault-api` library's own DEBUG logging leaks access tokens (which v0.23.0 clamps),
   whereas this dumps the data with secrets masked. Verbose — turn it off once captured.
 
@@ -973,7 +973,7 @@ Internal changes only.
   - **Stop Climate** (`mdi:fan-off`) → `set_ac_stop()`
   - **Refresh Location** (`mdi:crosshairs-gps`) → `refresh_location()` — note: this endpoint
     isn't explicitly mapped for the A290 and falls back to the library default, so it may
-    return *forbidden* on press; it's harmless (read-only) if it does.
+    return _forbidden_ on press; it's harmless (read-only) if it does.
 - New `precondition_temperature` add-on option (16–27 °C, default 21) — the target cabin
   temperature used by **Start Climate**.
 - MQTT command handling is now generic: a single `alpine_a290/cmd/#` subscription dispatches
@@ -997,8 +997,8 @@ Internal changes only.
 
 - Fix the 11 **Last Charge** sensors, which never populated (always unavailable). MQTT
   discovery builds each sensor's `value_template` as `value_json.<object_id minus the
-  "a290_" prefix>` (e.g. `value_json.last_charge_start`), but the charge-session dict was
-  written with the *prefixed* keys (`a290_last_charge_start`, …) — so the published JSON
+"a290_" prefix>` (e.g. `value_json.last_charge_start`), but the charge-session dict was
+  written with the _prefixed_ keys (`a290_last_charge_start`, …) — so the published JSON
   key never matched the template and every Last Charge tile read unavailable. The dict
   now uses the unprefixed keys (`last_charge_start`, `last_charge_end`, `…_start_soc`,
   `…_end_soc`, `…_start_energy`, `…_end_energy`, `…_recovered_pct`, `…_recovered_kwh`,

@@ -17,6 +17,7 @@ it is laid out inside it (a card that never paints fails the device by name), sc
 screenshotted as <dashboard>__popup_<hash>__<device>.png (the Smart Charging one keeps its
 smart_charging name). Without --expect no pop-up is opened.
 """
+
 import argparse
 import json
 import os
@@ -37,10 +38,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # truncation is a returned finding (never an exception), so it is never retried away.
 MAX_RENDER_ATTEMPTS = 3
 
-UA_IOS = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 "
-          "(KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1")
-UA_ANDROID = ("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like "
-              "Gecko) Chrome/124.0.0.0 Mobile Safari/537.36")
+UA_IOS = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1"
+)
+UA_ANDROID = (
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like "
+    "Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
+)
 
 # Recurses shadow roots; returns truncated text elements + broken cards.
 JS_DETECT = r"""
@@ -348,10 +353,15 @@ def _popup_short(page, popup, timeout_ms=POPUP_COMPLETE_MS):
         return []
     except PlaywrightTimeout:
         short = page.evaluate(JS_POPUP_SHORT, arg)
-    return [{"type": "not-rendered", "tag": it["tag"],
-             "text": f"{', '.join(repr(t) for t in it['texts']) or 'a card with no text'} — {it['why']} "
-                     f"(in pop-up {popup['hash']})"}
-            for it in short]
+    return [
+        {
+            "type": "not-rendered",
+            "tag": it["tag"],
+            "text": f"{', '.join(repr(t) for t in it['texts']) or 'a card with no text'} — {it['why']} "
+            f"(in pop-up {popup['hash']})",
+        }
+        for it in short
+    ]
 
 
 def _missing_labels(page, labels, popup=None, timeout_ms=5000):
@@ -366,8 +376,9 @@ def _missing_labels(page, labels, popup=None, timeout_ms=5000):
             else:
                 page.wait_for_function(JS_SHOWS_TEXT, arg=label, timeout=timeout_ms)
         except PlaywrightTimeout:
-            missing.append({"type": "not-rendered", "tag": "-",
-                            "text": f"{label} (in pop-up {popup})" if popup else label})
+            missing.append(
+                {"type": "not-rendered", "tag": "-", "text": f"{label} (in pop-up {popup})" if popup else label}
+            )
     return missing
 
 
@@ -409,8 +420,9 @@ class _NavLog:
         page.on("requestfailed", lambda r: self.error("requestfailed", f"{r.url[-70:]} {r.failure}"))
 
     def record(self, frame):
-        self.items.append((round(time.monotonic() - self.t0, 2),
-                           "main" if frame == self.page.main_frame else "sub", frame.url[-90:]))
+        self.items.append(
+            (round(time.monotonic() - self.t0, 2), "main" if frame == self.page.main_frame else "sub", frame.url[-90:])
+        )
 
     def loaded(self, _page):
         """A document load, which a hash change never fires: how a reload shows apart from one."""
@@ -431,13 +443,15 @@ def _popup_skip_diag(page, stages, nav):
         fonts = d.get("fonts") or []
         state = {k: d.get(k) for k in ("fontsStatus", "frames", "navType", "workerStart", "swController", "readyState")}
         state["fonts"] = f"{len(fonts)} faces, not loaded: {[f for f in fonts if f[2] != 'loaded']}"
-    except Exception as err:      # the context may be gone; that is itself the finding
+    except Exception as err:  # the context may be gone; that is itself the finding
         state = {"error": f"{type(err).__name__}: {(str(err).strip().splitlines() or [''])[0]}"}
-    return [f"stage {stages.name} after {stages.elapsed()}s; completed {stages.done}",
-            f"url now: {page.url[-90:]}; document loads: {[i[0] for i in nav.items if i[1] == 'load']}; "
-            f"last navigations: {nav.items[-6:]}",
-            f"page: {state}",
-            f"errors (last {len(nav.errors)}): {nav.errors}"]
+    return [
+        f"stage {stages.name} after {stages.elapsed()}s; completed {stages.done}",
+        f"url now: {page.url[-90:]}; document loads: {[i[0] for i in nav.items if i[1] == 'load']}; "
+        f"last navigations: {nav.items[-6:]}",
+        f"page: {state}",
+        f"errors (last {len(nav.errors)}): {nav.errors}",
+    ]
 
 
 def _write_diag(page, shot_path):
@@ -446,7 +460,7 @@ def _write_diag(page, shot_path):
         return
     try:
         data = page.evaluate(JS_DIAG)
-    except Exception as err:      # never let diagnostics break the gate they are diagnosing
+    except Exception as err:  # never let diagnostics break the gate they are diagnosing
         data = {"error": f"{type(err).__name__}: {err}"}
     try:
         with open(os.path.splitext(shot_path)[0] + ".diag.json", "w") as fh:
@@ -607,13 +621,23 @@ def _wait_card_mod(page, cap_s=CARD_MOD_WAIT_S, poll_ms=250, quiet_s=CARD_MOD_QU
         page.wait_for_timeout(poll_ms)
     missing = st["declared"] - st["applied"]
     if not missing:
-        return [{"type": "card-mod-not-applied", "tag": "card-mod",
-                 "text": f"card-mod state never settled within {cap_s}s: the cards declaring card_mod "
-                         f"kept changing ({st['declared']} at the cap)"}]
-    return [{"type": "card-mod-not-applied", "tag": "card-mod",
-             "text": f"card-mod never applied to {missing} of {st['declared']} card(s) declaring card_mod "
-                     f"within {cap_s}s (card-mod.js {'loaded' if st['loaded'] else 'NOT loaded'}); "
-                     f"e.g. {', '.join(st['pending'][:4])}"}]
+        return [
+            {
+                "type": "card-mod-not-applied",
+                "tag": "card-mod",
+                "text": f"card-mod state never settled within {cap_s}s: the cards declaring card_mod "
+                f"kept changing ({st['declared']} at the cap)",
+            }
+        ]
+    return [
+        {
+            "type": "card-mod-not-applied",
+            "tag": "card-mod",
+            "text": f"card-mod never applied to {missing} of {st['declared']} card(s) declaring card_mod "
+            f"within {cap_s}s (card-mod.js {'loaded' if st['loaded'] else 'NOT loaded'}); "
+            f"e.g. {', '.join(st['pending'][:4])}",
+        }
+    ]
 
 
 # HA's service worker takes control of a context's first document a few seconds after load and then
@@ -644,16 +668,17 @@ def _await_sw_control(page, url, nav, dev_name, cap_s=SW_BARRIER_S):
     A cap is reported, never failed: the card-mod wait still fails a page that was not styled."""
     try:
         page.goto(url, wait_until="domcontentloaded", timeout=30000)
-    except Exception as err:     # the measured load below has its own retries; this one only waits
+    except Exception as err:  # the measured load below has its own retries; this one only waits
         print(f"    [sw] {dev_name}: first load failed ({type(err).__name__}) — measuring anyway")
         return False
-    t0 = time.monotonic()      # the cap is for the worker, not for a slow first response
+    t0 = time.monotonic()  # the cap is for the worker, not for a slow first response
     while time.monotonic() - t0 < cap_s:
         try:
             controlled = page.evaluate(
                 "() => !!(navigator.serviceWorker && navigator.serviceWorker.controller)"
-                " && ((performance.getEntriesByType('navigation') || [])[0] || {}).workerStart > 0")
-        except Exception:      # the reload we are waiting for destroys the context
+                " && ((performance.getEntriesByType('navigation') || [])[0] || {}).workerStart > 0"
+            )
+        except Exception:  # the reload we are waiting for destroys the context
             controlled = False
         if controlled and nav.quiet_for(1.0):
             print(f"    [sw] {dev_name}: controlled after {round(time.monotonic() - t0, 1)}s")
@@ -672,12 +697,13 @@ def _load_dashboard(page, base, dash):
     page.wait_for_timeout(300)
     page.wait_for_function(JS_RENDERED, timeout=30000)
     try:  # actually load Zen Dots before measuring — fonts.ready alone resolves
-        page.evaluate(                                 # before a not-yet-applied font fetches
+        page.evaluate(  # before a not-yet-applied font fetches
             "async () => { try {"
             " await document.fonts.load('400 12px \"Zen Dots\"');"
             " await document.fonts.load('700 13px \"Zen Dots\"');"
             " await document.fonts.ready;"
-            " } catch (e) {} }")
+            " } catch (e) {} }"
+        )
     except Exception:
         pass
     page.wait_for_timeout(1200)  # settle layout + late cards
@@ -710,11 +736,11 @@ def _stable_issues(page, settle_ms=500, max_passes=12):
     for i in range(max_passes):
         issues = page.evaluate(JS_DETECT)
         clean_streak = clean_streak + 1 if not issues else 0
-        if clean_streak >= 2:                  # two consecutive clean scans → genuinely settled
+        if clean_streak >= 2:  # two consecutive clean scans → genuinely settled
             return not_applied
-        if i < max_passes - 1:                 # no point sleeping after the final scan
+        if i < max_passes - 1:  # no point sleeping after the final scan
             page.wait_for_timeout(settle_ms)
-    return not_applied + issues                # still flagged when the window closed → genuine
+    return not_applied + issues  # still flagged when the window closed → genuine
 
 
 # Screenshot stems for pop-ups that keep a fixed name; every other pop-up is popup_<hash without #>.
@@ -730,9 +756,11 @@ POPUP_SHOT_NAMES = {"#alpine-charging": "smart_charging"}
 # never been seen to do anything. `cardmod-once|cardmod-each|cardmod-always` instead add a synthetic card-mod miss
 # to the main capture, to exercise its fresh-document retry (the plumbing, not card-mod itself).
 BREAK = os.environ.get("UI_TESTS_BREAK", "")
-WEDGE_JS_BODY = ("() => { const c = DOMTokenList.prototype.contains; "
-                 "DOMTokenList.prototype.contains = function (t) "
-                 "{ return t === 'is-popup-opened' ? false : c.call(this, t); }; }")
+WEDGE_JS_BODY = (
+    "() => { const c = DOMTokenList.prototype.contains; "
+    "DOMTokenList.prototype.contains = function (t) "
+    "{ return t === 'is-popup-opened' ? false : c.call(this, t); }; }"
+)
 WEDGE_JS = "(" + WEDGE_JS_BODY + ")()"
 
 
@@ -765,8 +793,10 @@ def _open_popup(page, popup, where, dev_name, stages, nav):
             why = "open, then gone at the recheck"
         except Exception as err:
             why = _failing_step(err)
-        print(f"    [popup empty {attempt + 1}/2] {where} @ {dev_name}: {popup['hash']} not open on "
-              f"screen ({why}) — reopening")
+        print(
+            f"    [popup empty {attempt + 1}/2] {where} @ {dev_name}: {popup['hash']} not open on "
+            f"screen ({why}) — reopening"
+        )
         if attempt == 0:
             stages.next("open 2")
         page.evaluate("() => { location.hash = ''; }")
@@ -793,16 +823,19 @@ def _capture_popup(page, popup, where, dev_name, shot, nav):
     stages = _Stages("open 1")
     for attempt in range(2):
         if attempt:
-            stages.next("open 1 (rescan)")      # the outer retry delay is not part of the previous stage
+            stages.next("open 1 (rescan)")  # the outer retry delay is not part of the previous stage
         try:
             if not _open_popup(page, popup, where, dev_name, stages, nav):
                 if attempt == 0:
-                    print(f"    [popup reopen] {where} @ {dev_name}: {popup['hash']} never stayed open — "
-                          "trying once more")
+                    print(
+                        f"    [popup reopen] {where} @ {dev_name}: {popup['hash']} never stayed open — trying once more"
+                    )
                     page.wait_for_timeout(600)
                     continue
-                print(f"    [popup skipped] {where} @ {dev_name}: {popup['hash']} never stayed open twice; "
-                      "not overwriting its screenshot")
+                print(
+                    f"    [popup skipped] {where} @ {dev_name}: {popup['hash']} never stayed open twice; "
+                    "not overwriting its screenshot"
+                )
                 for line in _popup_skip_diag(page, stages, nav):
                     print(f"    [popup diag] {line}")
                 return None
@@ -829,17 +862,21 @@ def _capture_popup(page, popup, where, dev_name, shot, nav):
             _write_diag(page, shot)
             stages.next("screenshot")
             page.screenshot(path=shot, full_page=True, animations="disabled")
-            for it in issues:   # the report names the pop-up; the de-dupe in run() ignores this key
+            for it in issues:  # the report names the pop-up; the de-dupe in run() ignores this key
                 it.setdefault("popup", popup["hash"])
             return issues
         except Exception as err:
             if attempt == 0:
-                print(f"    [popup rescan] {where} @ {dev_name}: {popup['hash']}: {type(err).__name__} "
-                      f"during the scan — reopening\n      at {_failing_step(err)}")
+                print(
+                    f"    [popup rescan] {where} @ {dev_name}: {popup['hash']}: {type(err).__name__} "
+                    f"during the scan — reopening\n      at {_failing_step(err)}"
+                )
                 page.wait_for_timeout(600)
                 continue
-            print(f"    [popup skipped] {where} @ {dev_name}: {popup['hash']} scan failed twice "
-                  f"({type(err).__name__})\n      at {_failing_step(err)}")
+            print(
+                f"    [popup skipped] {where} @ {dev_name}: {popup['hash']} scan failed twice "
+                f"({type(err).__name__})\n      at {_failing_step(err)}"
+            )
             for line in _popup_skip_diag(page, stages, nav):
                 print(f"    [popup diag] {line}")
             return None
@@ -853,8 +890,11 @@ def run():
     ap.add_argument("--dashboards", nargs="+", default=["alpine-standard", "alpine-bubble"])
     ap.add_argument("--out", default=os.path.join(HERE, "screenshots"))
     ap.add_argument("--pass-name", default="", help="names this pass in screenshots and the report")
-    ap.add_argument("--expect", metavar="MANIFEST",
-                    help="seed.py --manifest output {dashboard: {labels, popups}}; replaces --dashboards")
+    ap.add_argument(
+        "--expect",
+        metavar="MANIFEST",
+        help="seed.py --manifest output {dashboard: {labels, popups}}; replaces --dashboards",
+    )
     args = ap.parse_args()
 
     expect = {}
@@ -871,11 +911,13 @@ def run():
         for p in entries:
             if not p.get("cards"):
                 sys.exit(f"{args.expect}: pop-up {p.get('hash')} on {dash} lists no cards to wait for")
-    captured = {(dash, p["hash"]): [0, 0, 0] for dash in args.dashboards for p in popups[dash]}  # [scanned, skipped, recovered]
-    sw_uncontrolled = []   # devices whose barrier hit its cap
-    cardmod_broken = False   # test hook state (UI_TESTS_BREAK=cardmod-once)
-    main_captures, cardmod_recovered, cardmod_exhausted = 0, 0, 0   # card-mod recovery rate; captures it never recovered
-    systemic = {}   # (dash, hash) -> devices on which it failed on a FRESH document too; two of them: not a flake
+    captured = {
+        (dash, p["hash"]): [0, 0, 0] for dash in args.dashboards for p in popups[dash]
+    }  # [scanned, skipped, recovered]
+    sw_uncontrolled = []  # devices whose barrier hit its cap
+    cardmod_broken = False  # test hook state (UI_TESTS_BREAK=cardmod-once)
+    main_captures, cardmod_recovered, cardmod_exhausted = 0, 0, 0  # card-mod recovery rate; captures it never recovered
+    systemic = {}  # (dash, hash) -> devices on which it failed on a FRESH document too; two of them: not a flake
     tokens = json.load(open(args.tokens))
     devices = json.load(open(args.devices))["devices"]
     os.makedirs(args.out, exist_ok=True)
@@ -892,8 +934,10 @@ def run():
             ctx = browser.new_context(
                 viewport={"width": dev["width"], "height": dev["height"]},
                 device_scale_factor=dev.get("deviceScaleFactor", 2),
-                is_mobile=dev.get("isMobile", True), has_touch=dev.get("hasTouch", True),
-                color_scheme=colour_scheme, user_agent=ua,
+                is_mobile=dev.get("isMobile", True),
+                has_touch=dev.get("hasTouch", True),
+                color_scheme=colour_scheme,
+                user_agent=ua,
                 # The dashboards run FIVE infinite CSS animations (pulse, spin, flap-wiggle,
                 # flip180, socFillToTarget). A page that never stops moving cannot be captured
                 # reproducibly, and no amount of settling time fixes it — every shot samples a
@@ -901,7 +945,8 @@ def run():
                 # oscillated between two byte sizes all day (143783 <-> 143801). reduced_motion
                 # asks the page not to start them; screenshot(animations="disabled") below is the
                 # belt-and-braces that freezes anything that ignores the preference.
-                reduced_motion="reduce")
+                reduced_motion="reduce",
+            )
             ctx.add_init_script(init)
             if BREAK == "popup-wedge-always":
                 ctx.add_init_script(WEDGE_JS)
@@ -910,7 +955,7 @@ def run():
             try:
                 if not _await_sw_control(page, f"{args.base}/{args.dashboards[0]}", nav, dev["name"]):
                     sw_uncontrolled.append(dev["name"])
-            except Exception as err:    # a crashed page here must not end the pass for every later device
+            except Exception as err:  # a crashed page here must not end the pass for every later device
                 sw_uncontrolled.append(dev["name"])
                 print(f"    [sw] {dev['name']}: barrier failed ({type(err).__name__}) — measuring anyway")
             wedge_once = BREAK == "popup-wedge-each" or (BREAK == "popup-wedge-once" and dev is devices[0])
@@ -925,26 +970,41 @@ def run():
                     try:
                         _load_dashboard(page, args.base, dash)
                         if dash == args.dashboards[0] and attempt == 0:
-                            try:    # a report; a torn-down context here must not cost a render attempt
-                                born = page.evaluate("() => ((performance.getEntriesByType('navigation') || [])[0]"
-                                                     " || {}).workerStart > 0")
+                            try:  # a report; a torn-down context here must not cost a render attempt
+                                born = page.evaluate(
+                                    "() => ((performance.getEntriesByType('navigation') || [])[0]"
+                                    " || {}).workerStart > 0"
+                                )
                                 print(f"    [sw] {dev['name']}: first measured document born controlled: {born}")
                             except Exception:
                                 pass
-                        issues = _stable_issues(page)   # confirm truncations across two passes (see helper)
-                        if (BREAK == "cardmod-always" or (BREAK == "cardmod-each" and attempt == 0)
-                                or (BREAK == "cardmod-once" and not cardmod_broken)):
-                            cardmod_broken = True       # test hook: exercises the retry below, not card-mod
-                            issues.append({"type": "card-mod-not-applied", "tag": "card-mod",
-                                           "text": "UI_TESTS_BREAK: synthetic card-mod miss"})
-                        if (attempt < MAX_RENDER_ATTEMPTS - 1 and cardmod_exhausted < CARDMOD_GIVE_UP
-                                and any(i["type"] == "card-mod-not-applied" for i in issues)):
+                        issues = _stable_issues(page)  # confirm truncations across two passes (see helper)
+                        if (
+                            BREAK == "cardmod-always"
+                            or (BREAK == "cardmod-each" and attempt == 0)
+                            or (BREAK == "cardmod-once" and not cardmod_broken)
+                        ):
+                            cardmod_broken = True  # test hook: exercises the retry below, not card-mod
+                            issues.append(
+                                {
+                                    "type": "card-mod-not-applied",
+                                    "tag": "card-mod",
+                                    "text": "UI_TESTS_BREAK: synthetic card-mod miss",
+                                }
+                            )
+                        if (
+                            attempt < MAX_RENDER_ATTEMPTS - 1
+                            and cardmod_exhausted < CARDMOD_GIVE_UP
+                            and any(i["type"] == "card-mod-not-applied" for i in issues)
+                        ):
                             # card-mod loses its race on a document now and then (one CI run in 30
                             # on HA 2026.8.1: 67 of 67 cards unstyled on one device) and a lost race
                             # never recovers on THAT document. A fresh one usually does; a card-mod
                             # that is really broken fails every attempt and is still reported.
-                            print(f"    [retry {attempt + 1}/{MAX_RENDER_ATTEMPTS - 1}] {where} @ "
-                                  f"{dev['name']}: card-mod never applied — loading a fresh document")
+                            print(
+                                f"    [retry {attempt + 1}/{MAX_RENDER_ATTEMPTS - 1}] {where} @ "
+                                f"{dev['name']}: card-mod never applied — loading a fresh document"
+                            )
                             cardmod_retries += 1
                             page.wait_for_timeout(600)
                             continue
@@ -962,8 +1022,10 @@ def run():
                         # attempts are exhausted. Genuine truncations are returned by _stable_issues,
                         # not raised, so they never reach this branch and are never retried away.
                         if attempt < MAX_RENDER_ATTEMPTS - 1:
-                            print(f"    [retry {attempt + 1}/{MAX_RENDER_ATTEMPTS - 1}] {where} @ "
-                                  f"{dev['name']}: transient {type(err).__name__} — re-rendering")
+                            print(
+                                f"    [retry {attempt + 1}/{MAX_RENDER_ATTEMPTS - 1}] {where} @ "
+                                f"{dev['name']}: transient {type(err).__name__} — re-rendering"
+                            )
                             page.wait_for_timeout(600)
                             continue
                         issues = [{"type": "render-error", "tag": "-", "text": f"{type(err).__name__}: {err}"}]
@@ -975,7 +1037,7 @@ def run():
                             pass
                 main_captures += 1
                 if cardmod_retries and any(i["type"] == "card-mod-not-applied" for i in issues or []):
-                    cardmod_exhausted += 1      # every attempt missed: a defect, stop spending 30 s on each capture
+                    cardmod_exhausted += 1  # every attempt missed: a defect, stop spending 30 s on each capture
                 if cardmod_retries and completed and not any(i["type"] == "card-mod-not-applied" for i in issues):
                     cardmod_recovered += 1
                 # Every pop-up the manifest lists for this dashboard, in its order: Bubble renders a
@@ -994,24 +1056,30 @@ def run():
                         # independent try (every open on a wedged page failed, 4 of 4 and 9 of 9),
                         # so load a fresh document in the same, already controlled, context and
                         # try once more. A pop-up that fails there too still fails the device.
-                        print(f"    [popup reload] {where} @ {dev['name']}: {popup['hash']} failed on this "
-                              "document — loading a fresh one, trying once more")
+                        print(
+                            f"    [popup reload] {where} @ {dev['name']}: {popup['hash']} failed on this "
+                            "document — loading a fresh one, trying once more"
+                        )
                         fresh_ran = False
                         try:
                             _load_dashboard(page, args.base, dash)
-                            fresh_ran = True    # the capture below handles its own failures
+                            fresh_ran = True  # the capture below handles its own failures
                             found = _capture_popup(page, popup, where, dev["name"], pshot, nav)
                         except Exception as err:
-                            print(f"    [popup reload] {where} @ {dev['name']}: {popup['hash']} fresh load "
-                                  f"failed ({type(err).__name__})")
+                            print(
+                                f"    [popup reload] {where} @ {dev['name']}: {popup['hash']} fresh load "
+                                f"failed ({type(err).__name__})"
+                            )
                         if found is not None:
                             if not any(i.get("type") == "card-mod-not-applied" for i in found):
                                 captured[key][2] += 1
-                        elif fresh_ran:     # a failed load says nothing about the pop-up
+                        elif fresh_ran:  # a failed load says nothing about the pop-up
                             systemic.setdefault(key, []).append(dev["name"])
                     elif found is None:
-                        print(f"    [popup reload skipped] {where} @ {dev['name']}: {popup['hash']} already "
-                              f"failed on a fresh document on {', '.join(systemic[key])}")
+                        print(
+                            f"    [popup reload skipped] {where} @ {dev['name']}: {popup['hash']} already "
+                            f"failed on a fresh document on {', '.join(systemic[key])}"
+                        )
                     captured[key][found is None] += 1
                     if found is not None and any(i.get("type") == "not-rendered" for i in found):
                         for line in _popup_skip_diag(page, _Stages("not-rendered"), nav):
@@ -1019,9 +1087,15 @@ def run():
                     if found is None:
                         # Not covered on this device, so not green on it: a truncation at this
                         # width would have been missed, whatever the other devices found.
-                        issues.append({"type": "popup-not-scanned", "tag": "-", "popup": popup["hash"],
-                                       "text": f"pop-up {popup['hash']} could not be opened or scanned on "
-                                               "this device after a retry"})
+                        issues.append(
+                            {
+                                "type": "popup-not-scanned",
+                                "tag": "-",
+                                "popup": popup["hash"],
+                                "text": f"pop-up {popup['hash']} could not be opened or scanned on "
+                                "this device after a retry",
+                            }
+                        )
                     else:
                         issues += found
                 # De-dupe: the pop-up scan re-walks the whole document, so a main-dashboard finding
@@ -1041,8 +1115,10 @@ def run():
                 if issues:
                     failures.append((where, dev["name"], dev["width"], issues))
                 status = "FAIL" if issues else "ok"
-                print(f"  [{status}] {where} @ {dev['name']} ({dev['width']}px): "
-                      f"{len(issues)} issue(s)  -> {os.path.relpath(shot, HERE)}")
+                print(
+                    f"  [{status}] {where} @ {dev['name']} ({dev['width']}px): "
+                    f"{len(issues)} issue(s)  -> {os.path.relpath(shot, HERE)}"
+                )
             ctx.close()
         browser.close()
 
@@ -1050,11 +1126,23 @@ def run():
     # reload is hiding, not a flake: fail it by name instead of leaving it to a summary line.
     for (dash, phash), (_scanned, _skipped, recovered) in captured.items():
         if recovered >= 2 and recovered * 2 > len(devices):
-            failures.append((f"{dash} [{args.pass_name}]" if args.pass_name else dash, "every device", 0, [{
-                "type": "popup-needs-reload", "tag": "-", "popup": phash,
-                "text": f"opened only on a freshly loaded document on {recovered} of {len(devices)} devices"
-                        f" ({len(sw_uncontrolled)} device(s) never reached service-worker control: "
-                        "if that is most of them, the barrier is the cause, not this pop-up)"}]))
+            failures.append(
+                (
+                    f"{dash} [{args.pass_name}]" if args.pass_name else dash,
+                    "every device",
+                    0,
+                    [
+                        {
+                            "type": "popup-needs-reload",
+                            "tag": "-",
+                            "popup": phash,
+                            "text": f"opened only on a freshly loaded document on {recovered} of {len(devices)} devices"
+                            f" ({len(sw_uncontrolled)} device(s) never reached service-worker control: "
+                            "if that is most of them, the barrier is the cause, not this pop-up)",
+                        }
+                    ],
+                )
+            )
 
     # The same for card-mod: a fresh document recovers a lost race, but a regression that made it
     # lose often would otherwise only show as a few percent of runs failing. Gross rates fail by
@@ -1062,11 +1150,22 @@ def run():
     if cardmod_recovered:
         print(f"  card-mod needed a fresh document on {cardmod_recovered} of {main_captures} main capture(s)")
     if cardmod_recovered >= CARDMOD_RATE_MIN and cardmod_recovered * 4 > main_captures:
-        failures.append((f"alpine dashboards [{args.pass_name}]" if args.pass_name else "alpine dashboards",
-                         "every device", 0, [{"type": "card-mod-needs-reload", "tag": "card-mod",
-                                          "text": f"needed a fresh document on {cardmod_recovered} of "
-                                                  f"{main_captures} main captures: card-mod is losing its race "
-                                                  "too often to call that a flake"}]))
+        failures.append(
+            (
+                f"alpine dashboards [{args.pass_name}]" if args.pass_name else "alpine dashboards",
+                "every device",
+                0,
+                [
+                    {
+                        "type": "card-mod-needs-reload",
+                        "tag": "card-mod",
+                        "text": f"needed a fresh document on {cardmod_recovered} of "
+                        f"{main_captures} main captures: card-mod is losing its race "
+                        "too often to call that a flake",
+                    }
+                ],
+            )
+        )
 
     # Each skip already failed its device above; the summary names the pop-up once so a hash that
     # opens nothing anywhere reads as one fact rather than ten device failures.
@@ -1075,8 +1174,10 @@ def run():
         if recovered:
             print(f"  pop-up {phash} on {dash}: recovered on a fresh document on {recovered} device(s)")
         if skipped:
-            print(f"  pop-up {phash} on {dash}: scanned on {scanned}, skipped on {skipped} of "
-                  f"{scanned + skipped} device(s)" + ("" if scanned else " — never checked at all"))
+            print(
+                f"  pop-up {phash} on {dash}: scanned on {scanned}, skipped on {skipped} of "
+                f"{scanned + skipped} device(s)" + ("" if scanned else " — never checked at all")
+            )
     if failures:
         print(f"=== {len(failures)} device/dashboard combos with issues ===")
         for dash, name, width, issues in failures:
@@ -1084,16 +1185,20 @@ def run():
             for i in issues[:12]:
                 where = f" in pop-up {i['popup']}" if i.get("popup") else ""
                 if i["type"] == "truncated":
-                    print(f"  - TRUNCATED <{i['tag']}> {i['scrollWidth']}>{i['clientWidth']}px"
-                          f"{' tall' if i.get('axis') == 'y' else ''}{where}: "
-                          f"{i['text']!r}")
+                    print(
+                        f"  - TRUNCATED <{i['tag']}> {i['scrollWidth']}>{i['clientWidth']}px"
+                        f"{' tall' if i.get('axis') == 'y' else ''}{where}: "
+                        f"{i['text']!r}"
+                    )
                 else:
                     print(f"  - {i['type'].upper()} <{i['tag']}>{where}: {i['text']!r}")
             if len(issues) > 12:
                 print(f"  …and {len(issues) - 12} more")
         sys.exit(1)
-    print(f"All dashboards render with no text truncation across the device matrix"
-          f"{f' ({args.pass_name} pass)' if args.pass_name else ''}. ✅")
+    print(
+        f"All dashboards render with no text truncation across the device matrix"
+        f"{f' ({args.pass_name} pass)' if args.pass_name else ''}. ✅"
+    )
 
 
 if __name__ == "__main__":

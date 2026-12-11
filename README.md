@@ -12,8 +12,8 @@ This app logs in to your car's **My Alpine** account, reads its data (battery, c
 location, climate) every few minutes, and shows it in Home Assistant — you enter your login
 once on the Configuration page, no files to edit.
 
-| Standard dashboard | Bubble dashboard | Smart Charging |
-| --- | --- | --- |
+| Standard dashboard                                                                                 | Bubble dashboard                                                                               | Smart Charging                                                                                       |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [![Standard dashboard](docs/screenshots/standard-iphone-15-pro.png)](docs/dashboards-on-mobile.md) | [![Bubble dashboard](docs/screenshots/bubble-iphone-15-pro.png)](docs/dashboards-on-mobile.md) | [![Smart Charging](docs/screenshots/smart-charging-iphone-15-pro.png)](docs/dashboards-on-mobile.md) |
 
 Under the hood it polls the [Renault/Kamereon API](https://github.com/hacf-fr/renault-api)
@@ -23,7 +23,7 @@ The **dashboards ship inside the app**: `deploy_dashboard` is on by default (`st
 app installs a ready-made dashboard for you. Controls (lights, horn, climate) are sent
 **natively** by the app — **you do not need Home Assistant's `renault` integration**. (Remote
 charge-start is now advertised for the A290 via renault-api 0.5.13, so the app publishes a
-Start Charging button that *requests* an immediate charge; remote charge-*stop* stays
+Start Charging button that _requests_ an immediate charge; remote charge-_stop_ stays
 unavailable — stop at the charger.)
 
 ## What's here
@@ -47,22 +47,22 @@ Install these **before** the dashboards will render correctly.
 
 ### Apps (Settings → Apps)
 
-| Dependency | Why | Required? |
-| --- | --- | --- |
-| **Mosquitto broker** | The MQTT broker the app publishes to (auto-discovered). | ✅ Required |
-| **Alpine A290** (this repo) | The data layer + control buttons. | ✅ Required |
+| Dependency                  | Why                                                     | Required?   |
+| --------------------------- | ------------------------------------------------------- | ----------- |
+| **Mosquitto broker**        | The MQTT broker the app publishes to (auto-discovered). | ✅ Required |
+| **Alpine A290** (this repo) | The data layer + control buttons.                       | ✅ Required |
 
 ### Frontend cards (via [HACS](https://hacs.xyz) → Frontend)
 
 The dashboards are built from custom Lovelace cards. Install **HACS** first, then:
 
-| Card (HACS name) | Used by | Required? |
-| --- | --- | --- |
-| **card-mod** (`thomasloven/lovelace-card-mod`) | styling/fonts on **both** dashboards | ✅ Required (both) |
-| **Mushroom** (`piitaya/lovelace-mushroom`) | most tiles on the **standard** dashboard | ✅ Required (both) |
-| **Button Card** (`custom-cards/button-card`) | tiles on **both** dashboards | ✅ Required (both) |
-| **Browser Mod** (`nielsfaber/browser_mod`) | the tap-to-open pop-ups on the **standard** dashboard | ✅ Standard (pop-ups) |
-| **Bubble Card** (`Clooos/Bubble-Card`) | the **Bubble** dashboard only | ◻️ Bubble only |
+| Card (HACS name)                               | Used by                                               | Required?             |
+| ---------------------------------------------- | ----------------------------------------------------- | --------------------- |
+| **card-mod** (`thomasloven/lovelace-card-mod`) | styling/fonts on **both** dashboards                  | ✅ Required (both)    |
+| **Mushroom** (`piitaya/lovelace-mushroom`)     | most tiles on the **standard** dashboard              | ✅ Required (both)    |
+| **Button Card** (`custom-cards/button-card`)   | tiles on **both** dashboards                          | ✅ Required (both)    |
+| **Browser Mod** (`nielsfaber/browser_mod`)     | the tap-to-open pop-ups on the **standard** dashboard | ✅ Standard (pop-ups) |
+| **Bubble Card** (`Clooos/Bubble-Card`)         | the **Bubble** dashboard only                         | ◻️ Bubble only        |
 
 The car's location uses Home Assistant's **built-in `map` card** — no map plugin or API
 key needed.
@@ -71,7 +71,7 @@ key needed.
 
 - **Test-mode preview** — the charge-simulation panels. A small HA helper/template package
   (`alpine_a290/dashboards/Packages/`, `Templates/`); without it those tiles
-  read *unavailable*.
+  read _unavailable_.
 - **Pretty location** — `sensor.alpine_pretty_location` ("Driveway / Home / town"), a
   template sensor (`alpine_a290/dashboards/Templates/`) with an optional
   [`places`](https://github.com/custom-components/places) integration. Without it the
@@ -94,7 +94,7 @@ key needed.
    `sensor.alpine_a290_*` / `binary_sensor.alpine_a290_*` entities and `button.alpine_a290_*`
    controls appear under an **Alpine A290** device within a minute.
 4. **Get a dashboard:** the standard dashboard deploys by default (`deploy_dashboard:
-   standard`, assets via CDN, nothing to copy). Choose `bubble` or `both` instead, or `none`
+standard`, assets via CDN, nothing to copy). Choose `bubble` or `both` instead, or `none`
    and copy `alpine_a290/dashboards/front-end*.txt` into a new dashboard's raw config yourself.
    Set this **before the first start**: deploy is create-once, so switching `standard` to
    `bubble` later needs `redeploy_dashboard: true` and a restart, then set it back to `false`:
@@ -117,7 +117,7 @@ key needed.
   `button.alpine_a290_sound_horn`, `…_flash_lights`, `…_start_climate`, `…_stop_climate`,
   `…_start_charging`, and `…_refresh_location` only if you set `enable_refresh_location: true`
   (off by default) — each gated on what the platform supports.
-  Charge-start (new via renault-api 0.5.13) *requests* an immediate charge; charge-*stop*
+  Charge-start (new via renault-api 0.5.13) _requests_ an immediate charge; charge-_stop_
   stays unavailable.
 - **Writable charge limits:** `number.alpine_a290_minimum_soc` (15–45 %) and
   `number.alpine_a290_charge_target_soc` (55–100 %) — sliders that set the car's charge limits
@@ -133,22 +133,22 @@ forbids some endpoints on this model — those features aren't shipped (a platfo
 a bug); the app probes `supports_endpoint()` at startup and only publishes what's
 available.
 
-| Feature | Endpoint | A290 |
-| --- | --- | --- |
-| Battery / charge / plug status | `battery-status` | ✅ |
-| Mileage | `cockpit` | ✅ |
-| HVAC + outside temperature | `hvac-status` | ✅ |
-| Charge target / min SoC (read **and** set) | `soc-levels` | ✅ |
-| Preconditioning + heated seats | `ev/settings` | ✅ |
-| GPS location | `location` | ✅ |
-| Sound horn | `actions/horn-start` | ✅ |
-| Flash lights | `actions/lights-start` | ✅ |
-| Start / stop climate | `actions/hvac-start` · `actions/hvac-stop` | ✅ |
-| Refresh location | `actions/refresh-location` | ⚠️ opt-in (`enable_refresh_location`, off by default); best-effort (may 403) |
-| Tyre pressure (TPMS) | `pressure` | ❌ forbidden |
-| Charge mode | `charge-mode` | ❌ forbidden |
-| Start charging | `actions/charge-start` | ⚠️ car-timer only — a no-op under Octopus/external scheduling (tested) |
-| Stop charging | `actions/charge-stop` | ❌ forbidden |
+| Feature                                    | Endpoint                                   | A290                                                                         |
+| ------------------------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------- |
+| Battery / charge / plug status             | `battery-status`                           | ✅                                                                           |
+| Mileage                                    | `cockpit`                                  | ✅                                                                           |
+| HVAC + outside temperature                 | `hvac-status`                              | ✅                                                                           |
+| Charge target / min SoC (read **and** set) | `soc-levels`                               | ✅                                                                           |
+| Preconditioning + heated seats             | `ev/settings`                              | ✅                                                                           |
+| GPS location                               | `location`                                 | ✅                                                                           |
+| Sound horn                                 | `actions/horn-start`                       | ✅                                                                           |
+| Flash lights                               | `actions/lights-start`                     | ✅                                                                           |
+| Start / stop climate                       | `actions/hvac-start` · `actions/hvac-stop` | ✅                                                                           |
+| Refresh location                           | `actions/refresh-location`                 | ⚠️ opt-in (`enable_refresh_location`, off by default); best-effort (may 403) |
+| Tyre pressure (TPMS)                       | `pressure`                                 | ❌ forbidden                                                                 |
+| Charge mode                                | `charge-mode`                              | ❌ forbidden                                                                 |
+| Start charging                             | `actions/charge-start`                     | ⚠️ car-timer only — a no-op under Octopus/external scheduling (tested)       |
+| Stop charging                              | `actions/charge-stop`                      | ❌ forbidden                                                                 |
 
 ✅ supported · ⚠️ conditional/best-effort (may 403 or no-op — see notes) · ❌ Renault forbids it on the A290
 

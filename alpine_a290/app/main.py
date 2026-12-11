@@ -9,6 +9,7 @@ scheduled programs, so it is a no-op under external scheduling such as Octopus I
 refresh-location is supported but withheld unless enable_refresh_location is set — it is
 destructive on a parked car; see the option's description in DOCS.md.
 """
+
 import asyncio
 import json
 import logging
@@ -145,7 +146,7 @@ def load_state():
     try:
         with open(STATE_FILE) as fh:
             data = json.load(fh)
-    except (FileNotFoundError, json.JSONDecodeError):
+    except FileNotFoundError, json.JSONDecodeError:
         return {}
     # A restored or hand-edited file can hold valid JSON of the wrong shape; the
     # poll's own error path then calls .get() and would die inside its handler.
@@ -164,8 +165,7 @@ def save_state(state):
 
 
 def charging_status_label(battery):
-    return _enum_label(battery.get_charging_status(), CHARGE_STATUS_LABELS,
-                       getattr(battery, "chargingStatus", None))
+    return _enum_label(battery.get_charging_status(), CHARGE_STATUS_LABELS, getattr(battery, "chargingStatus", None))
 
 
 def is_charging(battery):
@@ -206,8 +206,9 @@ async def _supports(vehicle, ep):
     return await vehicle.supports_endpoint(ep)
 
 
-SUPPORT_ENDPOINTS = (set(OPTIONAL_ENDPOINTS) | {ep for _name, _icon, ep in ACTION_BUTTONS.values()}
-                     | {SOC_ENDPOINT, CHARGES_ENDPOINT})
+SUPPORT_ENDPOINTS = (
+    set(OPTIONAL_ENDPOINTS) | {ep for _name, _icon, ep in ACTION_BUTTONS.values()} | {SOC_ENDPOINT, CHARGES_ENDPOINT}
+)
 
 
 async def detect_supported(vsession, supported=None, unresolved=None):
@@ -224,7 +225,9 @@ async def detect_supported(vsession, supported=None, unresolved=None):
     try:
         vehicle = await vsession.vehicle()
         await resolve_support(
-            lambda ep: _supports(vehicle, ep), supported, unresolved,
+            lambda ep: _supports(vehicle, ep),
+            supported,
+            unresolved,
             lambda ep, err: LOG.warning("supports_endpoint(%s) check failed: %s", ep, err),
         )
         LOG.info("Supported optional endpoints: %s", sorted(supported))
@@ -248,11 +251,11 @@ async def _hvac_start_action(vehicle):
 
 
 COMMAND_ACTIONS = {
-    "charge_start":     lambda v: v.set_charge_start(),
-    "horn":             lambda v: v.start_horn(),
-    "lights":           lambda v: v.start_lights(),
-    "climate_start":    _hvac_start_action,
-    "climate_stop":     lambda v: v.set_ac_stop(),
+    "charge_start": lambda v: v.set_charge_start(),
+    "horn": lambda v: v.start_horn(),
+    "lights": lambda v: v.start_lights(),
+    "climate_start": _hvac_start_action,
+    "climate_stop": lambda v: v.set_ac_stop(),
     "refresh_location": lambda v: v.refresh_location(),
 }
 
@@ -297,8 +300,12 @@ async def set_soc_level(which, payload):
             yield await _login_vehicle(websession, locale)
 
     await shared_set_soc_level(
-        which, payload, number_ranges=NUMBER_RANGES,
-        acquire_vehicle=acquire, log=LOG, lock_get=_command_lock_get,
+        which,
+        payload,
+        number_ranges=NUMBER_RANGES,
+        acquire_vehicle=acquire,
+        log=LOG,
+        lock_get=_command_lock_get,
     )
 
 
@@ -313,22 +320,40 @@ async def run_command(cmd, payload=""):
             yield await _login_vehicle(websession, locale)
 
     await dispatch_command(
-        cmd, payload, number_cmds=NUMBER_CMDS, set_soc=set_soc_level,
-        location_cmds=LOCATION_CMDS, publish_location=mqtt.PUBLISH_LOCATION,
-        enable_refresh_location=mqtt.ENABLE_REFRESH_LOCATION, actions=COMMAND_ACTIONS,
-        last_command=_last_command, in_flight=_in_flight,
-        acquire_vehicle=acquire, log=LOG,
+        cmd,
+        payload,
+        number_cmds=NUMBER_CMDS,
+        set_soc=set_soc_level,
+        location_cmds=LOCATION_CMDS,
+        publish_location=mqtt.PUBLISH_LOCATION,
+        enable_refresh_location=mqtt.ENABLE_REFRESH_LOCATION,
+        actions=COMMAND_ACTIONS,
+        last_command=_last_command,
+        in_flight=_in_flight,
+        acquire_vehicle=acquire,
+        log=LOG,
         climate_cmds=frozenset({"climate_start", "climate_stop"}),
-        debounce_s=COMMAND_DEBOUNCE_S, now=_debounce_now, lock_get=_command_lock_get,
+        debounce_s=COMMAND_DEBOUNCE_S,
+        now=_debounce_now,
+        lock_get=_command_lock_get,
     )
 
 
 def detect_plug_suspect(state, plug, mileage, soc, charging):
     """Interpret Renault plug reports and apply this model's suspicion policy."""
     return shared_plug_suspect(
-        state, plugged=plug == PlugState.PLUGGED, unplugged=plug == PlugState.UNPLUGGED,
-        mileage=mileage, soc=soc, charging=charging, now=now_ts(),
-        min_age=PLUG_MIN_AGE, max_age=PLUG_MAX_AGE, km_delta=PLUG_KM_DELTA, soc_drop=PLUG_SOC_DROP)
+        state,
+        plugged=plug == PlugState.PLUGGED,
+        unplugged=plug == PlugState.UNPLUGGED,
+        mileage=mileage,
+        soc=soc,
+        charging=charging,
+        now=now_ts(),
+        min_age=PLUG_MIN_AGE,
+        max_age=PLUG_MAX_AGE,
+        km_delta=PLUG_KM_DELTA,
+        soc_drop=PLUG_SOC_DROP,
+    )
 
 
 async def resolve_account(client):
@@ -347,21 +372,32 @@ def _hvac_due(supported_eps):
 async def poll_once(vsession, state, capacity_kwh, supported_eps, dist_unit):
     """Assemble one Alpine A290 poll snapshot and optional coarsened location attributes."""
     return await poll_vehicle(
-        vsession, state, capacity_kwh, supported_eps, dist_unit,
-        plug_status_labels=PLUG_STATUS_LABELS, plug_plugged=PlugState.PLUGGED,
-        charging_check=is_charging, charging_label=charging_status_label,
-        breakers=_BREAKERS, breaker_fails=_BREAKER_FAILS, breaker_skips=_BREAKER_SKIPS,
-        breaker_trip=BREAKER_TRIP, breaker_retry_every=BREAKER_RETRY_EVERY,
-        hvac_due=_hvac_due, gps_precision=GPS_PRECISION,
-        latest_data=lambda: _LATEST.get("data"), detect_plug_suspect=detect_plug_suspect,
-        log=LOG, rhd_locales=RHD_LOCALES,
+        vsession,
+        state,
+        capacity_kwh,
+        supported_eps,
+        dist_unit,
+        plug_status_labels=PLUG_STATUS_LABELS,
+        plug_plugged=PlugState.PLUGGED,
+        charging_check=is_charging,
+        charging_label=charging_status_label,
+        breakers=_BREAKERS,
+        breaker_fails=_BREAKER_FAILS,
+        breaker_skips=_BREAKER_SKIPS,
+        breaker_trip=BREAKER_TRIP,
+        breaker_retry_every=BREAKER_RETRY_EVERY,
+        hvac_due=_hvac_due,
+        gps_precision=GPS_PRECISION,
+        latest_data=lambda: _LATEST.get("data"),
+        detect_plug_suspect=detect_plug_suspect,
+        log=LOG,
+        rhd_locales=RHD_LOCALES,
     )
 
 
 # Latest poll snapshot for the read-only ingress status panel. Deliberately excludes raw
 # GPS (lat/lon are published separately to MQTT, not stored here) and any credential.
-_LATEST = {"version": VERSION, "ok": False, "last_poll": None, "supported": [],
-           "dist_unit": "km", "data": {}}
+_LATEST = {"version": VERSION, "ok": False, "last_poll": None, "supported": [], "dist_unit": "km", "data": {}}
 
 _PANEL_FILE = os.path.join(os.path.dirname(__file__), "panel.html")
 _AUTH_EXCEPTIONS = (
@@ -387,8 +423,13 @@ async def start_health_server(health_state=None):
     misses its expected-progress deadline, so a stalled container is marked unhealthy and
     restarted; a deadlocked loop cannot answer at all."""
     return await shared_start_health_server(
-        panel_file=_PANEL_FILE, latest=_LATEST, log=LOG, port=HEALTH_PORT,
-        panel_page_fn=_panel_page, panel_state_fn=_panel_state, health_state=health_state,
+        panel_file=_PANEL_FILE,
+        latest=_LATEST,
+        log=LOG,
+        port=HEALTH_PORT,
+        panel_page_fn=_panel_page,
+        panel_state_fn=_panel_state,
+        health_state=health_state,
     )
 
 

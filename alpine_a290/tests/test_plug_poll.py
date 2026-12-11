@@ -1,4 +1,5 @@
 """Real poll/adapter/core contracts; only Renault endpoint responses are synthetic."""
+
 import asyncio
 from types import SimpleNamespace
 
@@ -16,11 +17,14 @@ class Vehicle:
 
     async def get_battery_status(self):
         return SimpleNamespace(
-            batteryLevel=self.soc, batteryAutonomy=200, batteryTemperature=18,
-            chargingInstantaneousPower=0, timestamp="2026-01-01T00:00:00Z",
+            batteryLevel=self.soc,
+            batteryAutonomy=200,
+            batteryTemperature=18,
+            chargingInstantaneousPower=0,
+            timestamp="2026-01-01T00:00:00Z",
             get_plug_status=lambda: self.plug,
-            get_charging_status=lambda: (ChargeState.CHARGE_IN_PROGRESS if self.charging
-                                         else ChargeState.NOT_IN_CHARGE))
+            get_charging_status=lambda: ChargeState.CHARGE_IN_PROGRESS if self.charging else ChargeState.NOT_IN_CHARGE,
+        )
 
     async def get_cockpit(self):
         return SimpleNamespace(totalMileage=self.mileage)
@@ -61,9 +65,10 @@ def test_real_poll_plug_baseline_clock_policy_and_persistence(monkeypatch, tmp_p
     assert poll(vehicle, state)["plug_suspect"] == "off"
 
 
-@pytest.mark.parametrize("plug,expected", [(PlugState.UNPLUGGED, "on"),
-                                          (PlugState.PLUG_UNKNOWN, "off"),
-                                          (PlugState.PLUG_ERROR, "off"), (None, "off")])
+@pytest.mark.parametrize(
+    "plug,expected",
+    [(PlugState.UNPLUGGED, "on"), (PlugState.PLUG_UNKNOWN, "off"), (PlugState.PLUG_ERROR, "off"), (None, "off")],
+)
 def test_real_poll_distinguishes_unplugged_from_unknown_and_rebases_on_reconnect(monkeypatch, plug, expected):
     clock = [1000]
     monkeypatch.setattr(main, "now_ts", lambda: clock[0])

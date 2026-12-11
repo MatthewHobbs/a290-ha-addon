@@ -9,16 +9,24 @@ own schemas** and asserts every field/method the poller depends on, so such a ch
 instead of shipping a dead sensor. If this breaks after a renault-api bump, update the poller
 (and this contract) together. See CONTRIBUTING.md, "Dependencies".
 """
+
 import renault_api.kamereon.schemas as schemas
 from renault_api.kamereon.enums import ChargeState, PlugState
 
 # A representative Kamereon battery-status / cockpit / location payload (the shape the API
 # returns for an A290), used only to exercise the real library schemas.
 _BATTERY = {
-    "timestamp": "2026-06-28T10:00:00Z", "batteryLevel": 80, "batteryTemperature": 20,
-    "batteryAutonomy": 250, "batteryCapacity": 0, "batteryAvailableEnergy": 42,
-    "plugStatus": 1, "chargingStatus": 1.0, "chargingRemainingTime": 30,
-    "chargingInstantaneousPower": 7.4, "chargingRemainingTimeLastUpdateDateTime": None,
+    "timestamp": "2026-06-28T10:00:00Z",
+    "batteryLevel": 80,
+    "batteryTemperature": 20,
+    "batteryAutonomy": 250,
+    "batteryCapacity": 0,
+    "batteryAvailableEnergy": 42,
+    "plugStatus": 1,
+    "chargingStatus": 1.0,
+    "chargingRemainingTime": 30,
+    "chargingInstantaneousPower": 7.4,
+    "chargingRemainingTimeLastUpdateDateTime": None,
     "V2L_SystemStatusDisplay": 0,
 }
 _COCKPIT = {"totalMileage": 12345.6, "fuelAutonomy": None, "fuelQuantity": None}
@@ -26,12 +34,19 @@ _LOCATION = {"lastUpdateTime": "2026-06-28T09:00:00Z", "gpsLatitude": 51.5, "gps
 # get_charges returns an untyped model (raw_data only); the poller reads the per-session dicts
 # straight off raw_data["charges"]. This pins both that the schema still surfaces raw_data and
 # that _parse_charge_session reads the camelCase keys the Kamereon API actually returns.
-_CHARGES = {"charges": [{
-    "chargeStartDate": "2026-06-21T00:00:00+00:00", "chargeEndDate": "2026-06-21T03:00:00+00:00",
-    "chargeStartBatteryLevel": 35, "chargeEndBatteryLevel": 80,
-    "chargeBatteryLevelRecovered": 45, "chargeEnergyRecovered": 23.4,
-    "chargeStartInstantaneousPower": 7.4,
-}]}
+_CHARGES = {
+    "charges": [
+        {
+            "chargeStartDate": "2026-06-21T00:00:00+00:00",
+            "chargeEndDate": "2026-06-21T03:00:00+00:00",
+            "chargeStartBatteryLevel": 35,
+            "chargeEndBatteryLevel": 80,
+            "chargeBatteryLevelRecovered": 45,
+            "chargeEnergyRecovered": 23.4,
+            "chargeStartInstantaneousPower": 7.4,
+        }
+    ]
+}
 
 
 def test_battery_status_model_contract():
@@ -51,7 +66,7 @@ def test_battery_status_model_contract():
 
 def test_cockpit_model_contract():
     c = schemas.KamereonVehicleCockpitDataSchema.load(_COCKPIT)
-    assert c.totalMileage == 12345.6   # -> mileage sensor
+    assert c.totalMileage == 12345.6  # -> mileage sensor
 
 
 def test_location_model_contract():
@@ -62,6 +77,7 @@ def test_location_model_contract():
 
 def test_charges_model_contract():
     from renault_mqtt import charge
+
     charges = schemas.KamereonVehicleChargesDataSchema.load(_CHARGES)
     # renault-api exposes the charges list only via raw_data (the model itself is untyped)
     assert charges.raw_data["charges"][0]["chargeEndBatteryLevel"] == 80
@@ -69,7 +85,7 @@ def test_charges_model_contract():
     lc = charge._parse_charge_session(charges.raw_data["charges"], 52.0)
     assert lc["last_charge_end_soc"] == 80
     assert lc["last_charge_recovered_pct"] == 45
-    assert lc["last_charge_duration_min"] == 180   # 3 h from start/end timestamps
+    assert lc["last_charge_duration_min"] == 180  # 3 h from start/end timestamps
 
 
 # The typed models poll_once reads: hvacStatus, externalTemperature, socThreshold,
@@ -78,34 +94,49 @@ def test_charges_model_contract():
 # notice, so pin them against the real schemas.
 def test_hvac_status_model_contract():
     hv = schemas.KamereonVehicleHvacStatusDataSchema.load(
-        {"externalTemperature": 12.5, "internalTemperature": 19.0, "hvacStatus": "off",
-         "socThreshold": 30.0, "lastUpdateTime": "2026-06-28T09:00:00Z"})
-    assert hv.externalTemperature == 12.5     # -> external_temperature sensor
-    assert hv.hvacStatus == "off"             # -> hvac_status sensor
-    assert hv.socThreshold == 30.0            # -> hvac_soc_threshold sensor
+        {
+            "externalTemperature": 12.5,
+            "internalTemperature": 19.0,
+            "hvacStatus": "off",
+            "socThreshold": 30.0,
+            "lastUpdateTime": "2026-06-28T09:00:00Z",
+        }
+    )
+    assert hv.externalTemperature == 12.5  # -> external_temperature sensor
+    assert hv.hvacStatus == "off"  # -> hvac_status sensor
+    assert hv.socThreshold == 30.0  # -> hvac_soc_threshold sensor
     assert hv.lastUpdateTime == "2026-06-28T09:00:00Z"
 
 
 def test_charge_mode_model_contract():
     cm = schemas.KamereonVehicleChargeModeDataSchema.load({"chargeMode": "always"})
-    assert cm.chargeMode == "always"          # -> charge_mode sensor
+    assert cm.chargeMode == "always"  # -> charge_mode sensor
 
 
 def test_hvac_settings_model_contract():
     import main
+
     settings = schemas.KamereonVehicleHvacSettingsDataSchema.load(
-        {"mode": "scheduled", "schedules": [
-            {"id": 1, "activated": False, "monday": {"readyAtTime": "T06:00Z"}},
-            {"id": 2, "activated": True,
-             "monday": {"readyAtTime": "T07:30Z"}, "friday": {"readyAtTime": "T08:15Z"}},
-        ]})
+        {
+            "mode": "scheduled",
+            "schedules": [
+                {"id": 1, "activated": False, "monday": {"readyAtTime": "T06:00Z"}},
+                {
+                    "id": 2,
+                    "activated": True,
+                    "monday": {"readyAtTime": "T07:30Z"},
+                    "friday": {"readyAtTime": "T08:15Z"},
+                },
+            ],
+        }
+    )
     assert settings.mode == "scheduled"
     # the active schedule's typed per-day .readyAtTime is what the poller summarises:
     assert settings.schedules[1].activated is True
     assert settings.schedules[1].monday.readyAtTime == "T07:30Z"
     out = main._hvac_schedule_fields(settings)
     assert out["climate_schedule_mode"] == "Scheduled"
-    assert out["climate_ready_time"] == "Mon 07:30, Fri 08:15"   # only the activated schedule
+    assert out["climate_ready_time"] == "Mon 07:30, Fri 08:15"  # only the activated schedule
 
 
 def test_soc_levels_model_contract():
@@ -127,14 +158,15 @@ def test_soc_levels_model_contract():
     import main
 
     soc = schemas.KamereonVehicleBatterySocDataSchema.load(
-        {"lastEnergyUpdateTimestamp": "2025-04-18T06:51:09Z", "socMin": 20, "socTarget": 80})
+        {"lastEnergyUpdateTimestamp": "2025-04-18T06:51:09Z", "socMin": 20, "socTarget": 80}
+    )
     # 1. The field names the poller reads off the library model.
     assert soc.socMin == 20
     assert soc.socTarget == 80
 
     # 2. The data keys the poller writes must equal object_id minus the catalog's prefix, or the
     #    MQTT value_template resolves to nothing and the slider renders unavailable.
-    keys = {o[len(catalog.OBJ_PREFIX):] for o in catalog.NUMBERS}
+    keys = {o[len(catalog.OBJ_PREFIX) :] for o in catalog.NUMBERS}
     assert keys == {"soc_min", "soc_target"}, keys
 
     # 3. And the entity_ids those NAMES produce are the ones the docs must cite. HA ignores the
@@ -149,7 +181,7 @@ def test_soc_levels_model_contract():
 
     # 4. The real captured values must sit inside the ranges the sliders advertise, or a genuine
     #    car state would be unsettable through the control the add-on ships.
-    ranges = {o[len(catalog.OBJ_PREFIX):]: (m[2], m[3]) for o, m in catalog.NUMBERS.items()}
+    ranges = {o[len(catalog.OBJ_PREFIX) :]: (m[2], m[3]) for o, m in catalog.NUMBERS.items()}
     assert ranges["soc_min"][0] <= soc.socMin <= ranges["soc_min"][1]
     assert ranges["soc_target"][0] <= soc.socTarget <= ranges["soc_target"][1]
 
@@ -194,10 +226,13 @@ A5E1AE_MAP = {
 
 def test_a290_endpoint_map_is_the_reviewed_one():
     from renault_api.kamereon.models import _VEHICLE_ENDPOINTS
-    declared = {ep: None if v is None else (v.endpoint, v.mode)
-                for ep, v in _VEHICLE_ENDPOINTS["A5E1AE"].items()}
-    changed = {ep: (A5E1AE_MAP.get(ep, "<absent>"), declared.get(ep, "<absent>"))
-               for ep in A5E1AE_MAP.keys() | declared.keys() if A5E1AE_MAP.get(ep, 0) != declared.get(ep, 0)}
+
+    declared = {ep: None if v is None else (v.endpoint, v.mode) for ep, v in _VEHICLE_ENDPOINTS["A5E1AE"].items()}
+    changed = {
+        ep: (A5E1AE_MAP.get(ep, "<absent>"), declared.get(ep, "<absent>"))
+        for ep in A5E1AE_MAP.keys() | declared.keys()
+        if A5E1AE_MAP.get(ep, 0) != declared.get(ep, 0)
+    }
     assert not changed, f"A5E1AE endpoint map changed (reviewed, now): {changed}"
 
 
@@ -210,15 +245,18 @@ def test_requirements_in_specifiers_are_satisfied_by_the_lock():
 
     from packaging.requirements import Requirement
     from packaging.utils import canonicalize_name
+
     app = Path(__file__).resolve().parents[1] / "app"
     pin = re.compile(r"^([A-Za-z0-9_.-]+)==([^\s\\;]+)", re.M)
     lock = {canonicalize_name(n): v for n, v in pin.findall((app / "requirements.txt").read_text())}
-    src = [ln.strip() for ln in (app / "requirements.in").read_text().splitlines()
-           if ln.strip() and not ln.strip().startswith("#")]
+    src = [
+        ln.strip()
+        for ln in (app / "requirements.in").read_text().splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
     reqs = [Requirement(ln) for ln in src]
     assert all(r.specifier for r in reqs), f"requirements.in must constrain every package: {src}"
     for req in reqs:
         locked = lock.get(canonicalize_name(req.name))
         assert locked, f"{req.name} is not in requirements.txt"
-        assert req.specifier.contains(locked, prereleases=True), \
-            f"{req.name} {locked} does not satisfy {req.specifier}"
+        assert req.specifier.contains(locked, prereleases=True), f"{req.name} {locked} does not satisfy {req.specifier}"

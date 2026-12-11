@@ -11,14 +11,14 @@ Galaxy S24, Galaxy A54, and a 360 px narrow Android bound.**
 
 ## Standard dashboard
 
-| iPhone 15 Pro (393 px) | Galaxy S24 (360 px) |
-| --- | --- |
+| iPhone 15 Pro (393 px)                                                         | Galaxy S24 (360 px)                                                      |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
 | ![Standard dashboard on iPhone 15 Pro](screenshots/standard-iphone-15-pro.png) | ![Standard dashboard on Galaxy S24](screenshots/standard-galaxy-s24.png) |
 
 ## Bubble dashboard
 
-| iPhone 15 Pro (393 px) | Galaxy S24 (360 px) |
-| --- | --- |
+| iPhone 15 Pro (393 px)                                                     | Galaxy S24 (360 px)                                                  |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | ![Bubble dashboard on iPhone 15 Pro](screenshots/bubble-iphone-15-pro.png) | ![Bubble dashboard on Galaxy S24](screenshots/bubble-galaxy-s24.png) |
 
 ## Smart Charging (optional)
