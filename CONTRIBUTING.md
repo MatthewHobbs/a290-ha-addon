@@ -92,7 +92,7 @@ What is known about the A290 endpoints:
   declared (it works on the car, response in 12s), and `hvac-settings` is now `None`.
 - The add-on's guards stay regardless. DOCS.md and README.md still say refresh-location may be
   refused (403) on purpose, because one verified car is not every account or region. The v1.23.1
-  circuit breaker guards the *server's* `502000`, which no library release fixes. Confirm on the
+  circuit breaker guards the _server's_ `502000`, which no library release fixes. Confirm on the
   car before removing it.
 
 ## Local checks: run the full suite before pushing
@@ -276,7 +276,7 @@ image tags and re-run, which rebuilds and repushes. `.trivyignore` is read from 
 so an exception has to land before the tag.
 
 **What reaches users on merge, whatever the version.** Batching holds back the container image
-only. The Supervisor reads the add-on's *files* straight from `main`, so a merge that changes
+only. The Supervisor reads the add-on's _files_ straight from `main`, so a merge that changes
 `config.yaml` (options, schema, `image`, `arch`, `slug`), `build.yaml`, `apparmor.txt`, `DOCS.md`
 or `CHANGELOG.md` is visible to users immediately, while they still run the previous image. Such
 a change must work with the currently released image. Adding an option the old image ignores is
@@ -295,7 +295,7 @@ version literal in code (`main.py` reads `R5_VERSION`, which its release workflo
 
 - **MQTT entity ids.** HA ignores the discovery `object_id`; the real `entity_id` is
   `slug(device name + " " + friendly name)`. Derive ids (for dashboards and tests) from the
-  *names*, not from `object_id`.
+  _names_, not from `object_id`.
 - **Secrets never get logged.** The credentials (My Alpine username/password, VIN, account_id,
   GPS) are sensitive. `debug_dump: true` logs decoded API responses but masks them first (the core's
   `renault_mqtt.debug` key masking plus `renault_mqtt.config.redact`, also applied to every log

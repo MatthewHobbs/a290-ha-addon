@@ -8,7 +8,7 @@
 > scheduled externally (e.g. **Octopus Intelligent**) it's a **no-op** — use the dashboard's
 > **Charge Now** button (your tariff's bump/boost, e.g. Octopus Bump Charge) or the car's physical
 > timer button instead. Remote
-> charge-*stop* stays unavailable — stop at the charger. The dashboards include no charge tile.
+> charge-_stop_ stays unavailable — stop at the charger. The dashboards include no charge tile.
 
 This dashboard is the **frontend only**. All car data is provided by the
 **[Alpine A290 app](https://github.com/MatthewHobbs/a290-ha-addon)** — a proper
@@ -43,14 +43,14 @@ API key to install.
    https://github.com/MatthewHobbs/a290-ha-addon
    ```
 2. Install the **Alpine A290** app. Open its **Configuration** tab and set:
-   | Option | Value |
-   | --- | --- |
-   | `username` / `password` | Your **My Alpine** app login. |
-   | `vin` | Your vehicle VIN (uppercase). |
-   | `account_id` | Leave **blank** to auto-discover (set only if you have several accounts). |
-   | `locale` | e.g. `en_GB`. Sets the API region, drive side (RHD for `en_GB`/`en_IE`) and units (**miles for `en_GB`**, km otherwise). |
-   | `battery_capacity_kwh` | `52` or `40`. |
-   | `poll_interval` | Seconds between polls (default 300). |
+   | Option                  | Value                                                                                                                    |
+   | ----------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+   | `username` / `password` | Your **My Alpine** app login.                                                                                            |
+   | `vin`                   | Your vehicle VIN (uppercase).                                                                                            |
+   | `account_id`            | Leave **blank** to auto-discover (set only if you have several accounts).                                                |
+   | `locale`                | e.g. `en_GB`. Sets the API region, drive side (RHD for `en_GB`/`en_IE`) and units (**miles for `en_GB`**, km otherwise). |
+   | `battery_capacity_kwh`  | `52` or `40`.                                                                                                            |
+   | `poll_interval`         | Seconds between polls (default 300).                                                                                     |
 3. **Start** the app. Within a minute you should see `sensor.alpine_a290_battery_level`,
    `…_range`, `…_plug_status`, `device_tracker.alpine_a290_location`, etc.
    (Settings → Devices & Services → Entities, filter "alpine".)
@@ -63,9 +63,9 @@ for the full entity list.
 Auto-deploy is **on by default**: `deploy_dashboard` is `standard`. On the app's
 **Configuration** tab you can change these options:
 
-| Option | Value |
-| --- | --- |
-| `deploy_dashboard` | `standard` (default), `bubble`, `both`, or `none` to manage dashboards yourself. |
+| Option               | Value                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------ |
+| `deploy_dashboard`   | `standard` (default), `bubble`, `both`, or `none` to manage dashboards yourself.                       |
 | `dashboard_url_path` | URL slug for the dashboard (default `alpine-a290`; with `both`, the bubble one is suffixed `-bubble`). |
 
 If you change them, **restart** the app. On start it reads the dashboard YAML **bundled in the app**,
@@ -86,7 +86,7 @@ it back to `false`: while it is on, every start overwrites the dashboard and you
   destructive on a parked car, so it needs `enable_refresh_location: true` (see DOCS.md). Charge-start (renault-api 0.5.13) starts a charge only by
   clearing the car's **built-in** timer — it's a **no-op** under external scheduling like
   Octopus Intelligent (use the tariff's "charge now" / the car's physical timer instead);
-  charge-*stop* stays unavailable. The bundled dashboards include no charge tile.
+  charge-_stop_ stays unavailable. The bundled dashboards include no charge tile.
 - **Pretty location** and **test mode** are not auto-deployed — they're a small package
   you merge manually. See [Optional extras](#optional-extras).
 
@@ -123,7 +123,7 @@ lovelace:
 homeassistant:
   packages: !include_dir_named packages
 
-template: !include_dir_merge_list templates   # pretty-location sensor
+template: !include_dir_merge_list templates # pretty-location sensor
 ```
 
 Copy the repo folders accordingly:

@@ -5,6 +5,7 @@ renault-mqtt package. What stays a290's responsibility is the *wiring*: that thi
 injects its own env-var prefix (A290_) into the shared redaction net, so real A290_ secrets are
 actually masked. Importing main (conftest does this for every test) runs that injection.
 """
+
 import main  # noqa: F401 — imported for its side effect: sets config.ENV_PREFIX from catalog
 from renault_mqtt import config
 

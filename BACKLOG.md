@@ -160,11 +160,11 @@ mirrors.
 Treat every file in `docs/screenshots/` as untested: a plausible picture, not a verified one. Two
 runs of identical code and seed differed as follows.
 
-| Class | Magnitude | Diagnosis |
-|---|---|---|
-| Rasterisation noise | 0.024–0.032% of pixels | identical DOM and size; anti-aliasing |
-| Pop-up visual diff | 1.3–3.1% | same cards and size, large regions differ |
-| Page size differs | 734x5002 vs 724x5454 | same 253 cards, different layout |
+| Class               | Magnitude              | Diagnosis                                 |
+| ------------------- | ---------------------- | ----------------------------------------- |
+| Rasterisation noise | 0.024–0.032% of pixels | identical DOM and size; anti-aliasing     |
+| Pop-up visual diff  | 1.3–3.1%               | same cards and size, large regions differ |
+| Page size differs   | 734x5002 vs 724x5454   | same 253 cards, different layout          |
 
 A byte-exact gate cannot work. A tolerance near 0.5% separates noise from real change.
 **Untested hypothesis:** the size-differing pair is about 10px narrower, which is the signature of

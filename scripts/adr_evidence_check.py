@@ -81,11 +81,7 @@ OUTSIDE = ("core.", "api.")
 def symbols(evidence: str) -> list[str]:
     """Backticked identifiers that are neither file names nor outside the tree."""
     named = set(cited(evidence))
-    return [
-        s
-        for s in FENCE.findall(evidence)
-        if IDENT.fullmatch(s) and s not in named and not s.startswith(OUTSIDE)
-    ]
+    return [s for s in FENCE.findall(evidence) if IDENT.fullmatch(s) and s not in named and not s.startswith(OUTSIDE)]
 
 
 def resolve(name: str, tree: dict[str, str]) -> list[str]:
@@ -129,9 +125,11 @@ def tracked() -> dict[str, str]:
         capture_output=True,
         text=True,
     )
-    paths = listing.stdout.split() if listing.returncode == 0 else [
-        str(p) for p in pathlib.Path(".").rglob("*") if p.is_file()
-    ]
+    paths = (
+        listing.stdout.split()
+        if listing.returncode == 0
+        else [str(p) for p in pathlib.Path(".").rglob("*") if p.is_file()]
+    )
     tree = {}
     for path in paths:
         if path.startswith("docs/adr/"):

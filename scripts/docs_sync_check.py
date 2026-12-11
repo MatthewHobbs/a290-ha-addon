@@ -49,6 +49,7 @@ Exit 0 = clean, 1 = documentation owed or CHANGELOG history lost, 2 = the check 
 not run (never silently passes — an unfetched base must be loud, or the gate quietly stops
 gating).
 """
+
 import os
 import re
 import subprocess
@@ -123,7 +124,7 @@ def option_keys(config_text):
         if re.match(r"^(options|schema):\s*$", line):
             block = line.split(":")[0]
             continue
-        if re.match(r"^\S", line):          # any other top-level key ends the block
+        if re.match(r"^\S", line):  # any other top-level key ends the block
             block = None
             continue
         if block:
@@ -180,8 +181,10 @@ def mode_problem(modes, config):
     mode = modes.get(config)
     if mode is None or mode == "100644":
         return None
-    return (f"{config} has git mode {mode}, not a regular file (100644): a symlink makes git show "
-            f"the link text while the image publisher reads the file it points to.")
+    return (
+        f"{config} has git mode {mode}, not a regular file (100644): a symlink makes git show "
+        f"the link text while the image publisher reads the file it points to."
+    )
 
 
 _SUPERVISOR_FILE = re.compile(r"(^|/)(config|build)\.(ya?ml|json)$")
@@ -197,10 +200,12 @@ def alt_config_problem(tree, addon):
     keep = f"{addon}/config.yaml"
     found = sorted(p for p in tree if _SUPERVISOR_FILE.search(p) and p != keep)
     if found:
-        return (f"{', '.join(found)}: the Supervisor treats every config.yaml/yml/json in the "
-                f"repository as an add-on and reads build.* for the architectures, and the image "
-                f"publisher reads config.json, then config.yml, then config.yaml. The repository "
-                f"keeps exactly one, {keep}.")
+        return (
+            f"{', '.join(found)}: the Supervisor treats every config.yaml/yml/json in the "
+            f"repository as an add-on and reads build.* for the architectures, and the image "
+            f"publisher reads config.json, then config.yml, then config.yaml. The repository "
+            f"keeps exactly one, {keep}."
+        )
     return None
 
 
@@ -208,8 +213,9 @@ def _yaml():
     try:
         import yaml
     except ImportError:
-        fail_infra("PyYAML is required to cross-check config.yaml against a YAML parser "
-                   "(python3 -m pip install PyYAML).")
+        fail_infra(
+            "PyYAML is required to cross-check config.yaml against a YAML parser (python3 -m pip install PyYAML)."
+        )
     return yaml
 
 
@@ -239,25 +245,31 @@ def version_problem(config_text, path):
         return None
     keyish = re.findall(r"""^["']?version["']?[ \t]*:""", config_text, re.M)
     if len(keyish) != 1 or version_of(config_text) is None:
-        return (f"{path} must have exactly one top-level `version: \"X.Y.Z\"` line with nothing "
-                f"after it (no comment, tag or quoted key): the release check and the image "
-                f"publisher both read that line, and a spelling only one of them understands lets "
-                f"a version move unnoticed.")
+        return (
+            f'{path} must have exactly one top-level `version: "X.Y.Z"` line with nothing '
+            f"after it (no comment, tag or quoted key): the release check and the image "
+            f"publisher both read that line, and a spelling only one of them understands lets "
+            f"a version move unnoticed."
+        )
     # A YAML parser and the line regex can disagree: a decoy `version:`, an explicit
     # `? version` key, a stray quote. The publisher reads YAML too (yq). Merge keys are refused
     # by parsing: PyYAML keeps the explicit key, yq lets a later merge overwrite it.
     yaml = _yaml()
     try:
         if _has_merge_key(yaml, yaml.compose(config_text)):
-            return (f"{path} uses a YAML merge key, which parsers disagree about; the add-on "
-                    f"config does not need one, and it could hide which version is published.")
+            return (
+                f"{path} uses a YAML merge key, which parsers disagree about; the add-on "
+                f"config does not need one, and it could hide which version is published."
+            )
         parsed = yaml.safe_load(config_text)
     except (yaml.YAMLError, RecursionError) as e:
         return f"{path} is not valid YAML: {str(e).splitlines()[0][:120] if str(e) else type(e).__name__}"
     read = parsed.get("version") if isinstance(parsed, dict) else None
     if read != version_of(config_text):
-        return (f"{path}: a YAML parser reads version {read!r} but this check reads "
-                f"{version_of(config_text)!r} — the file must spell its version so both agree.")
+        return (
+            f"{path}: a YAML parser reads version {read!r} but this check reads "
+            f"{version_of(config_text)!r} — the file must spell its version so both agree."
+        )
     return None
 
 
@@ -289,33 +301,42 @@ def changelog_history_problems(base_text, head_text, path):
 
     lost = [v for v, _ in before if v not in after_versions]
     if lost:
-        problems.append(f"{path} no longer has the released entr{'y' if len(lost) == 1 else 'ies'} "
-                        f"{', '.join('## ' + v for v in lost)} — add the new version ABOVE the "
-                        f"previous one; do not rename or delete an existing heading.")
+        problems.append(
+            f"{path} no longer has the released entr{'y' if len(lost) == 1 else 'ies'} "
+            f"{', '.join('## ' + v for v in lost)} — add the new version ABOVE the "
+            f"previous one; do not rename or delete an existing heading."
+        )
 
     kept = [v for v, _ in before if v in after_versions]
     if [v for v in dict.fromkeys(after_versions) if v in kept] != kept:
-        problems.append(f"{path} reordered its released entries (was {', '.join(kept)}) — "
-                        f"history is append-above only.")
+        problems.append(
+            f"{path} reordered its released entries (was {', '.join(kept)}) — history is append-above only."
+        )
 
     released = set(v for v, _ in before)
     top = next((i for i, v in enumerate(after_versions) if v in released), len(after_versions))
     buried = [v for v in after_versions[top:] if v not in released]
     if buried:
-        problems.append(f"{path} adds {', '.join('## ' + v for v in buried)} below the released "
-                        f"## {after_versions[top]} — a new version goes above every released one.")
+        problems.append(
+            f"{path} adds {', '.join('## ' + v for v in buried)} below the released "
+            f"## {after_versions[top]} — a new version goes above every released one."
+        )
 
     dupes = sorted({v for v in after_versions if after_versions.count(v) > 1})
     if dupes:
-        problems.append(f"{path} has more than one '## {dupes[0]}' heading"
-                        f"{' (and ' + ', '.join(dupes[1:]) + ')' if dupes[1:] else ''}.")
+        problems.append(
+            f"{path} has more than one '## {dupes[0]}' heading"
+            f"{' (and ' + ', '.join(dupes[1:]) + ')' if dupes[1:] else ''}."
+        )
 
     after_body = dict(reversed(after))  # first occurrence wins, matching how a reader sees it
     edited = [v for v, body in before if v in after_body and after_body[v] != body]
     if edited:
-        warnings.append(f"{path} changed the text of released entr{'y' if len(edited) == 1 else 'ies'} "
-                        f"{', '.join('## ' + v for v in edited)} — fine for a correction; new notes "
-                        f"belong under a new version.")
+        warnings.append(
+            f"{path} changed the text of released entr{'y' if len(edited) == 1 else 'ies'} "
+            f"{', '.join('## ' + v for v in edited)} — fine for a correction; new notes "
+            f"belong under a new version."
+        )
     return problems, warnings
 
 
@@ -341,12 +362,12 @@ def release_changelog(text, version):
     found = list(_UNRELEASED.finditer(text or ""))
     if len(found) != 1:
         return None
-    rest = text[found[0].end():]
+    rest = text[found[0].end() :]
     following = re.search(r"^##\s", rest, re.M)
-    body = rest[:following.start()] if following else rest
+    body = rest[: following.start()] if following else rest
     if not body.strip():
         return None
-    return text[:found[0].start()] + f"## {version}" + text[found[0].end():]
+    return text[: found[0].start()] + f"## {version}" + text[found[0].end() :]
 
 
 def release_config(text, version):
@@ -355,8 +376,7 @@ def release_config(text, version):
     return new if n else None
 
 
-def release_problems(changed, config, changelog, v_before, v_after, cfg_before, cfg_after,
-                     log_before, log_after):
+def release_problems(changed, config, changelog, v_before, v_after, cfg_before, cfg_after, log_before, log_after):
     """Reasons a PR that moves `version` is not exactly a release; [] when it is one. Silent when
     the version did not move: an ordinary PR is not this check's business."""
     if v_before == v_after or not v_after:
@@ -364,8 +384,10 @@ def release_problems(changed, config, changelog, v_before, v_after, cfg_before, 
     out = []
     extra = sorted(set(changed) - {config, changelog})
     if extra:
-        out.append(f"version went {v_before} -> {v_after} but the PR also changes "
-                   f"{', '.join(extra)} — a release PR changes only {config} and {changelog}.")
+        out.append(
+            f"version went {v_before} -> {v_after} but the PR also changes "
+            f"{', '.join(extra)} — a release PR changes only {config} and {changelog}."
+        )
     try:
         if v_before and version_key(v_after) <= version_key(v_before):
             out.append(f"version went {v_before} -> {v_after}, which is not an increase.")
@@ -374,11 +396,12 @@ def release_problems(changed, config, changelog, v_before, v_after, cfg_before, 
     if release_config(cfg_before, v_after) != cfg_after:
         out.append(f"{config} changed beyond its `version:` line — a release moves nothing else.")
     if release_changelog(log_before, v_after) is None:
-        out.append(f"{changelog} has no `## Unreleased` section with entries to release — "
-                   f"ordinary PRs add their entry there and leave the version alone.")
+        out.append(
+            f"{changelog} has no `## Unreleased` section with entries to release — "
+            f"ordinary PRs add their entry there and leave the version alone."
+        )
     elif release_changelog(log_before, v_after) != log_after:
-        out.append(f"{changelog} must differ from the base only by renaming `## Unreleased` "
-                   f"to `## {v_after}`.")
+        out.append(f"{changelog} must differ from the base only by renaming `## Unreleased` to `## {v_after}`.")
     return out
 
 
@@ -390,9 +413,13 @@ def _clean_env():
 
 
 def _git(cwd, *args):
-    r = subprocess.run(["git", "-c", "commit.gpgsign=false", "-c", "user.name=t",
-                        "-c", "user.email=t@example.invalid", *args], cwd=cwd, capture_output=True, text=True,
-                       env=_clean_env())
+    r = subprocess.run(
+        ["git", "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        env=_clean_env(),
+    )
     if r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
     return r.stdout
@@ -403,6 +430,7 @@ def end_to_end():
     hook would leave them, and fail if the decoy changed: without `_clean_env` the throwaway
     repo's commits land in whatever repository the hook was running for."""
     import tempfile
+
     with tempfile.TemporaryDirectory() as d:
         _git(d, "init", "-q", "-b", "main")
         _git(d, "commit", "-q", "--allow-empty", "-m", "decoy")
@@ -431,6 +459,7 @@ def _end_to_end():
     what CI acts on. Returns an error string, or None."""
     import tempfile
     from pathlib import Path
+
     cfg = 'name: x\nversion: "1.2.0"\noptions:\n  a: 1\n'
     log = "# Changelog\n\n## Unreleased\n\n- wip\n\n## 1.2.0\n\n- two\n"
     with tempfile.TemporaryDirectory() as d:
@@ -453,6 +482,7 @@ def _end_to_end():
             def do():
                 (root / "a/config.yaml").write_text(cfg.replace('version: "1.2.0"', spelling))
                 (root / "a/CHANGELOG.md").write_text(release_changelog(log, "1.2.1"))
+
             return do
 
         def both(*fns):
@@ -473,64 +503,125 @@ def _end_to_end():
 
         # A decoy `version:` line inside a multi-line quoted scalar, with the real key spelled
         # `? version`: the line regex reads 1.2.0 on both sides, a YAML parser reads 1.2.1.
-        decoy = ('name: x\ndescription: "a\nversion: 1.2.0"\n? version\n: "1.2.1"\noptions:\n  a: 1\n')
+        decoy = 'name: x\ndescription: "a\nversion: 1.2.0"\n? version\n: "1.2.1"\noptions:\n  a: 1\n'
         # (name, edits, wanted exit code, text the output must contain). The text is what stops a
         # crash, which also exits 1, from passing as a refusal.
         cases = [
             ("a real release", release(), 0, ""),
-            ("an ordinary PR", both(code, lambda: (root / "a/CHANGELOG.md").write_text(
-                log.replace("- wip", "- wip\n- more"))), 0, ""),
+            (
+                "an ordinary PR",
+                both(code, lambda: (root / "a/CHANGELOG.md").write_text(log.replace("- wip", "- wip\n- more"))),
+                0,
+                "",
+            ),
             ("a feature PR that moves the version", both(release(), code), 1, "also changes"),
-            ("a version moved with a trailing comment", both(release('version: "1.2.1"  # release'), code), 1,
-             "exactly one top-level"),
-            ("a version moved under a quoted key", both(release('"version": "1.2.1"'), code), 1,
-             "exactly one top-level"),
-            ("a version moved under a YAML tag", both(release("version: !!str 1.2.1"), code), 1,
-             "exactly one top-level"),
-            ("a version that is not X.Y.Z", both(release('version: "1.2.1-rc1"'), code), 1,
-             "exactly one top-level"),
-            ("a stray trailing quote on the version", both(release('version: 1.2.1"'), code), 1,
-             "YAML parser reads"),
+            (
+                "a version moved with a trailing comment",
+                both(release('version: "1.2.1"  # release'), code),
+                1,
+                "exactly one top-level",
+            ),
+            (
+                "a version moved under a quoted key",
+                both(release('"version": "1.2.1"'), code),
+                1,
+                "exactly one top-level",
+            ),
+            (
+                "a version moved under a YAML tag",
+                both(release("version: !!str 1.2.1"), code),
+                1,
+                "exactly one top-level",
+            ),
+            ("a version that is not X.Y.Z", both(release('version: "1.2.1-rc1"'), code), 1, "exactly one top-level"),
+            ("a stray trailing quote on the version", both(release('version: 1.2.1"'), code), 1, "YAML parser reads"),
             ("a decoy version line and an explicit key", both(bump(decoy), code), 1, "YAML parser reads"),
-            ("a version moved without a changelog rename", bump(cfg.replace("1.2.0", "1.2.1")), 1,
-             "only by renaming"),
-            ("a version published through config.json", both(code, lambda: (root / "a/config.json").write_text(
-                '{"version": "9.9.9"}')), 1, "treats every config"),
-            ("a version published through config.yml", both(code, lambda: (root / "a/config.yml").write_text(
-                'version: "9.9.9"\n')), 1, "treats every config"),
-            ("a merge key beside the version", both(release('version: "1.2.1"\n<<: {version: "9.9.9"}'), code), 1,
-             "merge key"),
-            ("an explicit merge key", both(release('version: "1.2.1"\n? <<\n: {version: "9.9.9"}'), code), 1,
-             "merge key"),
-            ("a !!merge tagged key", both(release('version: "1.2.1"\n!!merge m: {version: "9.9.9"}'), code), 1,
-             "merge key"),
-            ("a long-form merge tag", both(release('version: "1.2.1"\n!<tag:yaml.org,2002:merge> m: {a: 1}'), code), 1,
-             "merge key"),
+            ("a version moved without a changelog rename", bump(cfg.replace("1.2.0", "1.2.1")), 1, "only by renaming"),
+            (
+                "a version published through config.json",
+                both(code, lambda: (root / "a/config.json").write_text('{"version": "9.9.9"}')),
+                1,
+                "treats every config",
+            ),
+            (
+                "a version published through config.yml",
+                both(code, lambda: (root / "a/config.yml").write_text('version: "9.9.9"\n')),
+                1,
+                "treats every config",
+            ),
+            (
+                "a merge key beside the version",
+                both(release('version: "1.2.1"\n<<: {version: "9.9.9"}'), code),
+                1,
+                "merge key",
+            ),
+            (
+                "an explicit merge key",
+                both(release('version: "1.2.1"\n? <<\n: {version: "9.9.9"}'), code),
+                1,
+                "merge key",
+            ),
+            (
+                "a !!merge tagged key",
+                both(release('version: "1.2.1"\n!!merge m: {version: "9.9.9"}'), code),
+                1,
+                "merge key",
+            ),
+            (
+                "a long-form merge tag",
+                both(release('version: "1.2.1"\n!<tag:yaml.org,2002:merge> m: {a: 1}'), code),
+                1,
+                "merge key",
+            ),
             ("a symlinked config.yaml", symlinked, 1, "not a regular file"),
-            ("a hidden extra file whose name spells two allowed paths",
-             both(release(), lambda: _write(root / "a/config.yaml a/CHANGELOG.md", "x\n")), 1, "also changes"),
-            ("a hidden extra file named with a Unicode space",
-             both(release(), lambda: _write(root / "\u2003", "x\n")), 1, "also changes"),
-            ("a nested config.json", both(code, lambda: _write(root / "docs/examples/config.json",
-                                                                '{"version": "9.9.9"}')), 1, "treats every config"),
-            ("a nested config.yml", both(code, lambda: _write(root / "tests/fixtures/config.yml",
-                                                               'version: "9.9.9"\n')), 1, "treats every config"),
-            ("a build.yaml", both(code, lambda: _write(root / "a/build.yaml", "build_from: {}\n")), 1,
-             "treats every config"),
+            (
+                "a hidden extra file whose name spells two allowed paths",
+                both(release(), lambda: _write(root / "a/config.yaml a/CHANGELOG.md", "x\n")),
+                1,
+                "also changes",
+            ),
+            (
+                "a hidden extra file named with a Unicode space",
+                both(release(), lambda: _write(root / "\u2003", "x\n")),
+                1,
+                "also changes",
+            ),
+            (
+                "a nested config.json",
+                both(code, lambda: _write(root / "docs/examples/config.json", '{"version": "9.9.9"}')),
+                1,
+                "treats every config",
+            ),
+            (
+                "a nested config.yml",
+                both(code, lambda: _write(root / "tests/fixtures/config.yml", 'version: "9.9.9"\n')),
+                1,
+                "treats every config",
+            ),
+            (
+                "a build.yaml",
+                both(code, lambda: _write(root / "a/build.yaml", "build_from: {}\n")),
+                1,
+                "treats every config",
+            ),
         ]
         for name, edits, want, needle in cases:
             _git(d, "switch", "-q", "-c", "case", "main")
             edits()
             _git(d, "add", "-A")
             _git(d, "commit", "-q", "-m", name)
-            got = subprocess.run([sys.executable, str(Path(__file__).resolve()), "main"], cwd=d,
-                                 capture_output=True, text=True, env={**_clean_env(), "LABELS": ""})
+            got = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "main"],
+                cwd=d,
+                capture_output=True,
+                text=True,
+                env={**_clean_env(), "LABELS": ""},
+            )
             _git(d, "switch", "-q", "main")
             _git(d, "branch", "-q", "-D", "case")
             out = got.stdout + got.stderr
             if got.returncode != want or needle not in out or "Traceback" in out:
-                return (f"{name}: want exit {want} naming '{needle}', got {got.returncode}: "
-                        f"{out.strip()[:300]}")
+                return f"{name}: want exit {want} naming '{needle}', got {got.returncode}: {out.strip()[:300]}"
         # The waiver label clears checks 1-3 only. A feature PR that moves the version must still
         # fail with it set, or "no label waives the release shape" is an unpinned claim.
         _git(d, "switch", "-q", "-c", "waived", "main")
@@ -538,13 +629,20 @@ def _end_to_end():
         code()
         _git(d, "add", "-A")
         _git(d, "commit", "-q", "-m", "waived feature PR")
-        got = subprocess.run([sys.executable, str(Path(__file__).resolve()), "main"], cwd=d,
-                             capture_output=True, text=True, env={**_clean_env(), "LABELS": "docs-sync-ok"})
+        got = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "main"],
+            cwd=d,
+            capture_output=True,
+            text=True,
+            env={**_clean_env(), "LABELS": "docs-sync-ok"},
+        )
         _git(d, "switch", "-q", "main")
         _git(d, "branch", "-q", "-D", "waived")
         if got.returncode != 1 or "also changes" not in got.stdout + got.stderr:
-            return (f"the waiver label: want exit 1 naming 'also changes', got {got.returncode}: "
-                    f"{(got.stdout + got.stderr).strip()[:300]}")
+            return (
+                f"the waiver label: want exit 1 naming 'also changes', got {got.returncode}: "
+                f"{(got.stdout + got.stderr).strip()[:300]}"
+            )
         # A config the tree lists but git cannot read must stop the check (exit 2), never read as
         # "no config, so no version change": that passed a bump to 9.9.9 with an extra file.
         _git(d, "switch", "-q", "-c", "unreadable", "main")
@@ -553,11 +651,18 @@ def _end_to_end():
         _git(d, "add", "-A")
         _git(d, "commit", "-q", "-m", "unreadable config")
         _git(d, "update-ref", "HEAD", _poison(d, "HEAD", "a/config.yaml", "unreadable config"))
-        got = subprocess.run([sys.executable, str(Path(__file__).resolve()), "main"], cwd=d,
-                             capture_output=True, text=True, env={**_clean_env(), "LABELS": ""})
+        got = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "main"],
+            cwd=d,
+            capture_output=True,
+            text=True,
+            env={**_clean_env(), "LABELS": ""},
+        )
         if got.returncode != 2 or "cannot read" not in got.stdout + got.stderr:
-            return (f"an unreadable config: want exit 2 naming 'cannot read', got {got.returncode}: "
-                    f"{(got.stdout + got.stderr).strip()[:300]}")
+            return (
+                f"an unreadable config: want exit 2 naming 'cannot read', got {got.returncode}: "
+                f"{(got.stdout + got.stderr).strip()[:300]}"
+            )
         # The same for the CHANGELOG at HEAD, and for the config at the merge base (head's own blob
         # is intact there, so only the merge-base refusal can produce this exit).
         # -f: poisoning HEAD leaves the index and worktree disagreeing with it.
@@ -566,13 +671,20 @@ def _end_to_end():
         _git(d, "add", "-A")
         _git(d, "commit", "-q", "-m", "unreadable changelog")
         _git(d, "update-ref", "HEAD", _poison(d, "HEAD", "a/CHANGELOG.md", "unreadable changelog"))
-        got = subprocess.run([sys.executable, str(Path(__file__).resolve()), "main"], cwd=d,
-                             capture_output=True, text=True, env={**_clean_env(), "LABELS": ""})
+        got = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "main"],
+            cwd=d,
+            capture_output=True,
+            text=True,
+            env={**_clean_env(), "LABELS": ""},
+        )
         _git(d, "switch", "-q", "-f", "main")
         _git(d, "branch", "-q", "-D", "u2")
         if got.returncode != 2 or "cannot read" not in got.stdout + got.stderr:
-            return (f"an unreadable changelog: want exit 2 naming 'cannot read', got "
-                    f"{got.returncode}: {(got.stdout + got.stderr).strip()[:300]}")
+            return (
+                f"an unreadable changelog: want exit 2 naming 'cannot read', got "
+                f"{got.returncode}: {(got.stdout + got.stderr).strip()[:300]}"
+            )
         # The merge base: poison main, commit a readable config on top of it, so only the
         # base lookup can produce this exit.
         main = _git(d, "rev-parse", "main").strip()
@@ -584,14 +696,21 @@ def _end_to_end():
         _git(d, "update-ref", "refs/heads/main", base)
         _git(d, "update-ref", "refs/heads/u3", head)
         _git(d, "switch", "-q", "-f", "u3")
-        got = subprocess.run([sys.executable, str(Path(__file__).resolve()), "main"], cwd=d,
-                             capture_output=True, text=True, env={**_clean_env(), "LABELS": ""})
+        got = subprocess.run(
+            [sys.executable, str(Path(__file__).resolve()), "main"],
+            cwd=d,
+            capture_output=True,
+            text=True,
+            env={**_clean_env(), "LABELS": ""},
+        )
         _git(d, "update-ref", "refs/heads/main", main)
         _git(d, "switch", "-q", "-f", "main")
         _git(d, "branch", "-q", "-D", "u3")
         if got.returncode != 2 or "although its tree lists it" not in got.stdout + got.stderr:
-            return (f"an unreadable base config: want exit 2 naming 'although its tree lists it', "
-                    f"got {got.returncode}: {(got.stdout + got.stderr).strip()[:300]}")
+            return (
+                f"an unreadable base config: want exit 2 naming 'although its tree lists it', "
+                f"got {got.returncode}: {(got.stdout + got.stderr).strip()[:300]}"
+            )
     return None
 
 
@@ -603,30 +722,69 @@ def self_test():
         ("append above", "## 1.3.0\n\n- three\n\n## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n", 0, 0, []),
         ("heading replaced", "## 1.3.0\n\n- two\n\n## 1.1.0\n\n- one\n", 1, 0, ["## 1.2.0"]),
         ("reordered", "## 1.1.0\n\n- one\n\n## 1.2.0\n\n- two\n", 1, 0, ["reordered"]),
-        ("released entry edited", "## 1.2.0\n\n- two, edited\n\n## 1.1.0\n\n- one\n", 0, 1,
-         ["changed the text", "## 1.2.0"]),
-        ("duplicate heading", "## 1.2.0\n\n- x\n\n## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n", 1, 1,
-         ["more than one", "changed the text"]),
+        (
+            "released entry edited",
+            "## 1.2.0\n\n- two, edited\n\n## 1.1.0\n\n- one\n",
+            0,
+            1,
+            ["changed the text", "## 1.2.0"],
+        ),
+        (
+            "duplicate heading",
+            "## 1.2.0\n\n- x\n\n## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n",
+            1,
+            1,
+            ["more than one", "changed the text"],
+        ),
         ("file deleted", None, 1, 0, ["## 1.2.0, ## 1.1.0"]),
         ("blank lines at the boundary", "## 1.2.0\n\n- two\n\n\n\n## 1.1.0\n\n- one", 0, 0, []),
         ("non-version section inserted", "## 1.2.0\n\n- two\n\n## Notes\n\n- n\n\n## 1.1.0\n\n- one\n", 0, 0, []),
         ("demoted to ###", "## 1.2.0\n\n- two\n\n### 1.1.0\n\n- one\n", 1, 1, ["## 1.1.0", "## 1.2.0"]),
-        ("unreleased section renamed to a release", "## 1.3.0\n\n- wip\n\n## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n",
-         0, 0, [], wip),
-        ("new version at the bottom", "## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n\n## 1.3.0\n\n- three\n", 1, 0,
-         ["adds ## 1.3.0 below the released ## 1.2.0"]),
-        ("new version in the middle", "## 1.2.0\n\n- two\n\n## 1.3.0\n\n- three\n\n## 1.1.0\n\n- one\n", 1, 0,
-         ["adds ## 1.3.0 below"]),
-        ("two new, one above and one buried", "## 1.4.0\n\n- f\n\n## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n\n"
-         "## 1.3.0\n\n- three\n", 1, 0, ["adds ## 1.3.0 below"]),
-        ("unreleased section at the bottom", "## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n\n## Unreleased\n\n- wip\n",
-         0, 0, []),
+        (
+            "unreleased section renamed to a release",
+            "## 1.3.0\n\n- wip\n\n## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n",
+            0,
+            0,
+            [],
+            wip,
+        ),
+        (
+            "new version at the bottom",
+            "## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n\n## 1.3.0\n\n- three\n",
+            1,
+            0,
+            ["adds ## 1.3.0 below the released ## 1.2.0"],
+        ),
+        (
+            "new version in the middle",
+            "## 1.2.0\n\n- two\n\n## 1.3.0\n\n- three\n\n## 1.1.0\n\n- one\n",
+            1,
+            0,
+            ["adds ## 1.3.0 below"],
+        ),
+        (
+            "two new, one above and one buried",
+            "## 1.4.0\n\n- f\n\n## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n\n## 1.3.0\n\n- three\n",
+            1,
+            0,
+            ["adds ## 1.3.0 below"],
+        ),
+        (
+            "unreleased section at the bottom",
+            "## 1.2.0\n\n- two\n\n## 1.1.0\n\n- one\n\n## Unreleased\n\n- wip\n",
+            0,
+            0,
+            [],
+        ),
     ]
     for name, head, n, w, needles, *was in cases:
         got, warned = changelog_history_problems(was[0] if was else base, head, "CHANGELOG.md")
         if len(got) != n or len(warned) != w or any(x not in " | ".join(got + warned) for x in needles):
-            print(f"docs-sync self-test FAILED: {name}: want {n} problems + {w} warnings naming {needles}, "
-                  f"got {got} + {warned}", file=sys.stderr)
+            print(
+                f"docs-sync self-test FAILED: {name}: want {n} problems + {w} warnings naming {needles}, "
+                f"got {got} + {warned}",
+                file=sys.stderr,
+            )
             return 1
     if changelog_history_problems(None, base, "CHANGELOG.md") != ([], []):
         print("docs-sync self-test FAILED: a newly added CHANGELOG was treated as lost history", file=sys.stderr)
@@ -658,30 +816,113 @@ def self_test():
         # (name, changed, v_before, v_after, cfg_after, log_after, log_before, problems, needle)
         ("a real release", [c, g], "1.2.0", "1.2.1", good[0], good[1], log, 0, ""),
         ("version did not move", ["x/app/main.py"], "1.2.0", "1.2.0", cfg, log, log, 0, ""),
-        ("1.10.0 is above 1.9.0", [c, g], "1.9.0", "1.10.0", release_config(cfg, "1.10.0"),
-         release_changelog(log, "1.10.0"), log, 0, ""),
-        ("version bumped inside a feature PR", [c, g, "x/app/main.py"], "1.2.0", "1.2.1", good[0],
-         good[1], log, 1, "also changes x/app/main.py"),
-        ("version goes down", [c, g], "1.2.0", "1.1.0", release_config(cfg, "1.1.0"),
-         release_changelog(log, "1.1.0"), log, 1, "not an increase"),
-        ("same number, different spelling", [c, g], "1.2.0", "1.02.0", release_config(cfg, "1.02.0"),
-         release_changelog(log, "1.02.0"), log, 1, "not an increase"),
-        ("another config line moved", [c, g], "1.2.0", "1.2.1", good[0].replace("a: 1", "a: 2"), good[1],
-         log, 1, "beyond its `version:` line"),
-        ("nothing under Unreleased", [c, g], "1.2.0", "1.2.1", good[0], "## 1.2.1\n\n- two\n",
-         "# Changelog\n\n## 1.2.0\n\n- two\n", 1, "no `## Unreleased` section"),
-        ("empty Unreleased", [c, g], "1.2.0", "1.2.1", good[0], "## 1.2.1\n\n## 1.2.0\n\n- two\n",
-         "## Unreleased\n\n## 1.2.0\n\n- two\n", 1, "no `## Unreleased` section"),
-        ("entry text changed while renaming", [c, g], "1.2.0", "1.2.1", good[0],
-         good[1].replace("- wip", "- wip, edited"), log, 1, "only by renaming"),
-        ("renamed to a different version", [c, g], "1.2.0", "1.2.1", good[0],
-         release_changelog(log, "1.2.2"), log, 1, "only by renaming"),
+        (
+            "1.10.0 is above 1.9.0",
+            [c, g],
+            "1.9.0",
+            "1.10.0",
+            release_config(cfg, "1.10.0"),
+            release_changelog(log, "1.10.0"),
+            log,
+            0,
+            "",
+        ),
+        (
+            "version bumped inside a feature PR",
+            [c, g, "x/app/main.py"],
+            "1.2.0",
+            "1.2.1",
+            good[0],
+            good[1],
+            log,
+            1,
+            "also changes x/app/main.py",
+        ),
+        (
+            "version goes down",
+            [c, g],
+            "1.2.0",
+            "1.1.0",
+            release_config(cfg, "1.1.0"),
+            release_changelog(log, "1.1.0"),
+            log,
+            1,
+            "not an increase",
+        ),
+        (
+            "same number, different spelling",
+            [c, g],
+            "1.2.0",
+            "1.02.0",
+            release_config(cfg, "1.02.0"),
+            release_changelog(log, "1.02.0"),
+            log,
+            1,
+            "not an increase",
+        ),
+        (
+            "another config line moved",
+            [c, g],
+            "1.2.0",
+            "1.2.1",
+            good[0].replace("a: 1", "a: 2"),
+            good[1],
+            log,
+            1,
+            "beyond its `version:` line",
+        ),
+        (
+            "nothing under Unreleased",
+            [c, g],
+            "1.2.0",
+            "1.2.1",
+            good[0],
+            "## 1.2.1\n\n- two\n",
+            "# Changelog\n\n## 1.2.0\n\n- two\n",
+            1,
+            "no `## Unreleased` section",
+        ),
+        (
+            "empty Unreleased",
+            [c, g],
+            "1.2.0",
+            "1.2.1",
+            good[0],
+            "## 1.2.1\n\n## 1.2.0\n\n- two\n",
+            "## Unreleased\n\n## 1.2.0\n\n- two\n",
+            1,
+            "no `## Unreleased` section",
+        ),
+        (
+            "entry text changed while renaming",
+            [c, g],
+            "1.2.0",
+            "1.2.1",
+            good[0],
+            good[1].replace("- wip", "- wip, edited"),
+            log,
+            1,
+            "only by renaming",
+        ),
+        (
+            "renamed to a different version",
+            [c, g],
+            "1.2.0",
+            "1.2.1",
+            good[0],
+            release_changelog(log, "1.2.2"),
+            log,
+            1,
+            "only by renaming",
+        ),
     ]
     for name, changed, vb, va, cfg_a, log_a, log_b, n, needle in releases:
         got = release_problems(changed, c, g, vb, va, cfg, cfg_a, log_b, log_a)
         if len(got) != n or needle not in " | ".join(got):
-            print(f"docs-sync self-test FAILED: release shape: {name}: want {n} problems naming "
-                  f"'{needle}', got {got}", file=sys.stderr)
+            print(
+                f"docs-sync self-test FAILED: release shape: {name}: want {n} problems naming '{needle}', got {got}",
+                file=sys.stderr,
+            )
             return 1
     if release_changelog(log, "1.2.1") != "# Changelog\n\n## 1.2.1\n\n- wip\n\n## 1.2.0\n\n- two\n":
         print("docs-sync self-test FAILED: the rename is not byte-for-byte the heading swap", file=sys.stderr)
@@ -689,8 +930,10 @@ def self_test():
     if release_config(cfg, "1.2.1") != 'name: x\nversion: "1.2.1"\noptions:\n  a: 1\n':
         print("docs-sync self-test FAILED: the version rewrite touched more than the version", file=sys.stderr)
         return 1
-    for name, text in (("two Unreleased headings", "## Unreleased\n\n- a\n\n## Unreleased\n\n- b\n"),
-                       ("no Unreleased heading", "## 1.2.0\n\n- two\n")):
+    for name, text in (
+        ("two Unreleased headings", "## Unreleased\n\n- a\n\n## Unreleased\n\n- b\n"),
+        ("no Unreleased heading", "## 1.2.0\n\n- two\n"),
+    ):
         if release_changelog(text, "1.2.1") is not None:
             print(f"docs-sync self-test FAILED: release_changelog accepted {name}", file=sys.stderr)
             return 1
@@ -704,30 +947,42 @@ def self_test():
     if release_config('version: "1.2.0"\r\nname: x\r\n', "1.2.1") != 'version: "1.2.1"\r\nname: x\r\n':
         print("docs-sync self-test FAILED: the version rewrite does not preserve CRLF", file=sys.stderr)
         return 1
-    for spelling in ('version: "1.2.1"  # r', '"version": "1.2.1"', "version: !!str 1.2.1",
-                     'version: "1.2.1-rc1"', 'version: "1.2.1 beta"', 'version: "1.2.1"\nversion: "1.2.2"', "name: x",
-                     'version: 1.2.1"', 'name: x\ndescription: "a\nversion: 1.2.0"\n? version\n: "1.2.1"\n',
-                     'version: "\u0662.\u0660.\u0660"', 'version: "1.2.1"\n<<: {version: "9.9.9"}\n',
-                     'version: "1.2.1"\nx: ' + "[" * 20000,
-                     'version: "1.2.1"\n? <<\n: {version: "9.9.9"}\n',
-                     'version: "1.2.1"\n!!merge m: {version: "9.9.9"}\n',
-                     'version: "1.2.1"\n!<tag:yaml.org,2002:merge> m: {a: 1}\n',
-                     'version: "1.2.1"\nx:\n  y:\n    <<: {a: 1}\n',
-                     'version: "1.2.1"\nx:\n  - <<: {a: 1}\n'):
+    for spelling in (
+        'version: "1.2.1"  # r',
+        '"version": "1.2.1"',
+        "version: !!str 1.2.1",
+        'version: "1.2.1-rc1"',
+        'version: "1.2.1 beta"',
+        'version: "1.2.1"\nversion: "1.2.2"',
+        "name: x",
+        'version: 1.2.1"',
+        'name: x\ndescription: "a\nversion: 1.2.0"\n? version\n: "1.2.1"\n',
+        'version: "\u0662.\u0660.\u0660"',
+        'version: "1.2.1"\n<<: {version: "9.9.9"}\n',
+        'version: "1.2.1"\nx: ' + "[" * 20000,
+        'version: "1.2.1"\n? <<\n: {version: "9.9.9"}\n',
+        'version: "1.2.1"\n!!merge m: {version: "9.9.9"}\n',
+        'version: "1.2.1"\n!<tag:yaml.org,2002:merge> m: {a: 1}\n',
+        'version: "1.2.1"\nx:\n  y:\n    <<: {a: 1}\n',
+        'version: "1.2.1"\nx:\n  - <<: {a: 1}\n',
+    ):
         if version_problem(spelling, "c.yaml") is None:
             print(f"docs-sync self-test FAILED: version_problem accepted {spelling!r}", file=sys.stderr)
             return 1
-    if mode_problem({"a/config.yaml": "100644"}, "a/config.yaml") or \
-            not mode_problem({"a/config.yaml": "120000"}, "a/config.yaml") or \
-            not mode_problem({"a/config.yaml": "100755"}, "a/config.yaml"):
+    if (
+        mode_problem({"a/config.yaml": "100644"}, "a/config.yaml")
+        or not mode_problem({"a/config.yaml": "120000"}, "a/config.yaml")
+        or not mode_problem({"a/config.yaml": "100755"}, "a/config.yaml")
+    ):
         print("docs-sync self-test FAILED: mode_problem is wrong", file=sys.stderr)
         return 1
     for stray in ("a/config.json", "a/config.yml", "docs/config.yaml", "x/y/build.json", "build.yaml"):
         if not alt_config_problem({"a/config.yaml", stray}, "a"):
             print(f"docs-sync self-test FAILED: alt_config_problem accepted {stray}", file=sys.stderr)
             return 1
-    if alt_config_problem({"a/config.yaml", "a/app/main.py", "a/CHANGELOG.md", "repository.yaml"}, "a") or \
-            not alt_config_problem({"a/config.yaml", "a/config.json"}, "a"):
+    if alt_config_problem(
+        {"a/config.yaml", "a/app/main.py", "a/CHANGELOG.md", "repository.yaml"}, "a"
+    ) or not alt_config_problem({"a/config.yaml", "a/config.json"}, "a"):
         print("docs-sync self-test FAILED: alt_config_problem is wrong", file=sys.stderr)
         return 1
     if version_problem('name: x\nversion: "1.2.1"\n', "c.yaml") or version_problem(None, "c.yaml"):
@@ -737,8 +992,7 @@ def self_test():
     if failed:
         print(f"docs-sync self-test FAILED: end to end: {failed}", file=sys.stderr)
         return 1
-    print(f"docs-sync self-test: {len(cases) + 1 + len(trees) + len(releases) + 10} cases ok, "
-          f"end-to-end scenarios ok")
+    print(f"docs-sync self-test: {len(cases) + 1 + len(trees) + len(releases) + 10} cases ok, end-to-end scenarios ok")
     return 0
 
 
@@ -768,8 +1022,7 @@ def main():
 
     config, catalog = f"{addon}/config.yaml", f"{addon}/app/catalog.py"
     docs, changelog = f"{addon}/DOCS.md", f"{addon}/CHANGELOG.md"
-    guides = {p for p in tree
-              if p.startswith(f"{addon}/dashboards/") and p.endswith(".md")}
+    guides = {p for p in tree if p.startswith(f"{addon}/dashboards/") and p.endswith(".md")}
 
     problems = []
     satisfied = []
@@ -777,13 +1030,14 @@ def main():
     # 1. Options surface -> DOCS.md
     before, after = option_keys(git_show(base, config)), option_keys(git_show("HEAD", config))
     if before != after:
-        delta = sorted(set(before) ^ set(after)) or \
-            sorted(k for k in after if before.get(k) != after.get(k))
+        delta = sorted(set(before) ^ set(after)) or sorted(k for k in after if before.get(k) != after.get(k))
         if docs in changed:
             satisfied.append(f"options changed ({', '.join(delta)}) and {docs} was updated")
         else:
-            problems.append(f"the add-on options changed ({', '.join(delta)}) but {docs} "
-                            f"was not updated — its options table documents every one.")
+            problems.append(
+                f"the add-on options changed ({', '.join(delta)}) but {docs} "
+                f"was not updated — its options table documents every one."
+            )
 
     # 2. Published entities -> DOCS.md or a dashboards guide
     e_before, e_after = entity_ids(git_show(base, catalog)), entity_ids(git_show("HEAD", catalog))
@@ -792,8 +1046,10 @@ def main():
         if changed & ({docs} | guides):
             satisfied.append(f"entities changed ({', '.join(delta)}) and the docs were updated")
         else:
-            problems.append(f"the published entities changed ({', '.join(delta)}) but neither "
-                            f"{docs} nor a dashboards guide was updated.")
+            problems.append(
+                f"the published entities changed ({', '.join(delta)}) but neither "
+                f"{docs} nor a dashboards guide was updated."
+            )
 
     # 3. Version bump -> a CHANGELOG entry for that exact version
     v_before, v_after = version_of(git_show(base, config)), version_of(git_show("HEAD", config))
@@ -802,8 +1058,10 @@ def main():
         if re.search(rf"^##\s+{re.escape(v_after)}\s*$", body, re.M):
             satisfied.append(f"version {v_before} -> {v_after} and {changelog} documents it")
         else:
-            problems.append(f"version went {v_before} -> {v_after} but {changelog} has no "
-                            f"'## {v_after}' entry — Supervisor shows the update with no notes.")
+            problems.append(
+                f"version went {v_before} -> {v_after} but {changelog} has no "
+                f"'## {v_after}' entry — Supervisor shows the update with no notes."
+            )
 
     # 4. Released CHANGELOG headings survive. Against the merge base, not `base`: run locally on a
     # branch behind main, `base` has releases this branch has not merged yet, and they would read
@@ -842,11 +1100,11 @@ def main():
     cfg_fork = git_show(fork, config)
     if config in fork_tree and cfg_fork is None:
         fail_infra(f"cannot read {config} at {fork} although its tree lists it.")
-    history += release_problems(changed, config, changelog, version_of(cfg_fork),
-                                version_of(cfg_head), cfg_fork, cfg_head, base_text, head_text)
+    history += release_problems(
+        changed, config, changelog, version_of(cfg_fork), version_of(cfg_head), cfg_fork, cfg_head, base_text, head_text
+    )
     if waived:
-        print("docs-sync: checks 1-3 waived — 'docs-sync-ok' label present; CHANGELOG history "
-              "is still checked.")
+        print("docs-sync: checks 1-3 waived — 'docs-sync-ok' label present; CHANGELOG history is still checked.")
         problems, satisfied = [], []
     surface = bool(problems)
     problems += history
@@ -864,12 +1122,16 @@ def main():
     for p in problems:
         print(f"::error::docs-sync: {p}")
     if surface:
-        print("\nUpdate the documentation named above, or add the 'docs-sync-ok' label if this "
-              "change genuinely has no documentation impact.")
+        print(
+            "\nUpdate the documentation named above, or add the 'docs-sync-ok' label if this "
+            "change genuinely has no documentation impact."
+        )
     if history:
-        print("\nRestore the CHANGELOG history, or reshape the release, as named above; the "
-              "'docs-sync-ok' label does not waive either. To cut a release, run "
-              "`just release <version>` and open that as its own PR.")
+        print(
+            "\nRestore the CHANGELOG history, or reshape the release, as named above; the "
+            "'docs-sync-ok' label does not waive either. To cut a release, run "
+            "`just release <version>` and open that as its own PR."
+        )
     return 1
 
 

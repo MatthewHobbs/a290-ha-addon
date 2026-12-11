@@ -38,6 +38,7 @@ four decimals instead (e.g. 51.5 / -0.1), which is also the preferred fix everyw
 Usage: pii_check.py [--self-test]
 Exit 0 = clean, 1 = PII found, 2 = the check itself could not run.
 """
+
 import contextlib
 import io
 import os
@@ -87,14 +88,16 @@ def email_hits(lines):
 
 
 def path_hits(lines):
-    return [i for i, line in enumerate(lines) if any(m.group(1).lower() not in HOME_OK for m in HOME_PATH.finditer(line))]
+    return [
+        i for i, line in enumerate(lines) if any(m.group(1).lower() not in HOME_OK for m in HOME_PATH.finditer(line))
+    ]
 
 
 def _pair_in(text):
     nums = list(NUM.finditer(text))
     # Every pair within GAP, not just neighbours: an altitude or accuracy can sit between them.
     for i, a in enumerate(nums):
-        for b in nums[i + 1:]:
+        for b in nums[i + 1 :]:
             if b.start() - a.end() > GAP:
                 break
             x, y = abs(float(a.group())), abs(float(b.group()))
@@ -146,8 +149,13 @@ def coord_hits(lines):
         # which may hold a number of its own (altitude). A bare `key:` between opens a nested
         # mapping, whose numbers are not a pair.
         far = lines_at[k + 2][1] if k + 2 < len(lines_at) else ""
-        if (NUM.search(line) and KEY_VALUE.match(nxt)
-                and NUM.search(far) and not MARKER.search(far) and _pair_in(line + " " + far)):
+        if (
+            NUM.search(line)
+            and KEY_VALUE.match(nxt)
+            and NUM.search(far)
+            and not MARKER.search(far)
+            and _pair_in(line + " " + far)
+        ):
             hits.append(i)
     return hits
 
@@ -190,10 +198,12 @@ def scan():
                 found = True
                 print(f"::error file={path},line={i + 1}::{rule} committed ({path}:{i + 1})")
     if found:
-        print("PII found. VINs: use a stub containing I, O or Q (e.g. VF1STUBVIN0000000). Coordinates: "
-              "use a pair below four decimals, or mark a deliberate fixture with a same-line "
-              "'# synthetic-coords: <why>' comment. Emails: use name@example.invalid. Paths: "
-              "use a placeholder, not a real home directory.")
+        print(
+            "PII found. VINs: use a stub containing I, O or Q (e.g. VF1STUBVIN0000000). Coordinates: "
+            "use a pair below four decimals, or mark a deliberate fixture with a same-line "
+            "'# synthetic-coords: <why>' comment. Emails: use name@example.invalid. Paths: "
+            "use a placeholder, not a real home directory."
+        )
         return 1
     print(f"pii-check: {len(files)} tracked files, no VINs, emails, home paths or unmarked coordinate pairs")
     return 0
@@ -240,20 +250,40 @@ def self_test():
         ("vin inside a longer run", [f"X{vin}"], False),
         ("vin, digit run inside a hex hash", ["sha256:9f9a" + "f" + "1" * 17 + "f99"], False),
         ("pair, one line", [f"gpsLatitude={lat}, gpsLongitude={lon}"], True),
-        ("pair, other keys between", [f'"latitude": {lat}, "gps_accuracy": 8, "source_type": "gps", "longitude": {lon}'], True),
+        (
+            "pair, other keys between",
+            [f'"latitude": {lat}, "gps_accuracy": 8, "source_type": "gps", "longitude": {lon}'],
+            True,
+        ),
         ("pair with an altitude between", [f"latitude: {lat}, altitude: 250.{'1234'}, longitude: {lon}"], True),
         ("pair, two lines", [f"latitude: {lat}", f"longitude: {lon}"], True),
         ("pair, a key line between", [f'"latitude": {lat},', '"source_type": "gps",', f'"longitude": {lon}'], True),
-        ("pair, a key line between, marked", [f"latitude: {lat}", "source: gps", f"longitude: {lon}  # synthetic-coords: t"], False),
+        (
+            "pair, a key line between, marked",
+            [f"latitude: {lat}", "source: gps", f"longitude: {lon}  # synthetic-coords: t"],
+            False,
+        ),
         ("pair, a bare key between", [f"radius: {lat}", "zone_b:", f"radius: {lon}"], False),
         ("pair, a blank line between", [f"latitude: {lat}", "", f"longitude: {lon}"], True),
         ("pair, an altitude line between", [f"latitude: {lat}", f"altitude: 250.{'1234'}", f"longitude: {lon}"], True),
-        ("pair, a keyword argument between", [f"ns(gpsLatitude={lat},", 'gpsDirection="N",', f"gpsLongitude={lon})"], True),
+        (
+            "pair, a keyword argument between",
+            [f"ns(gpsLatitude={lat},", 'gpsDirection="N",', f"gpsLongitude={lon})"],
+            True,
+        ),
         ("pair, a block scalar between", [f"a: {lat}", "b: >", f"  {lon}"], False),
         ("marker, same line", [f"x = ({lat}, {lon})  # synthetic-coords: test"], False),
         ("marker, js comment", [f"f({lat}, {lon}); // synthetic-coords: test"], False),
-        ("marker, second line of a split pair", [f"latitude: {lat}", f"longitude: {lon}  # synthetic-coords: t"], False),
-        ("marker inside a string value", [f'{{"note": "# synthetic-coords: x", "latitude": {lat}, "longitude": {lon}}}'], True),
+        (
+            "marker, second line of a split pair",
+            [f"latitude: {lat}", f"longitude: {lon}  # synthetic-coords: t"],
+            False,
+        ),
+        (
+            "marker inside a string value",
+            [f'{{"note": "# synthetic-coords: x", "latitude": {lat}, "longitude": {lon}}}'],
+            True,
+        ),
         ("marker word in prose does not exempt", [f"the synthetic-coords marker was not used for {lat}, {lon}"], True),
         ("low precision", ["gpsLatitude=51.5, gpsLongitude=-0.1"], False),
         ("longitude first, beyond 90", [f"longitude: 151.{'2093'}, latitude: -33.{'8688'}"], True),
@@ -261,24 +291,64 @@ def self_test():
         ("vin, key and value split", ["vin:", f"  {vin}"], True),
         ("split keys, both", ["latitude:", f"  {lat}", "longitude:", f"  {lon}"], True),
         ("split key, second only", [f"latitude: {lat}", "longitude:", f"  {lon}"], True),
-        ("split key, comment and blank between", ["latitude:  # home", "", "  # degrees", f"  {lat}", "longitude:", f"  {lon}"], True),
+        (
+            "split key, comment and blank between",
+            ["latitude:  # home", "", "  # degrees", f"  {lat}", "longitude:", f"  {lon}"],
+            True,
+        ),
         ("split keys, JSON", ['"latitude":', f"  {lat},", '"longitude":', f"  {lon}"], True),
         ("split keys, sequence item", ["- latitude:", f"    {lat}", "  longitude:", f"    {lon}"], True),
-        ("split keys, marker on a value line", ["latitude:", f"  {lat}", "longitude:", f"  {lon}  # synthetic-coords: t"], False),
-        ("split keys, marker on the key line only", ["latitude:  # synthetic-coords: t", f"  {lat}", "longitude:", f"  {lon}"], True),
+        (
+            "split keys, marker on a value line",
+            ["latitude:", f"  {lat}", "longitude:", f"  {lon}  # synthetic-coords: t"],
+            False,
+        ),
+        (
+            "split keys, marker on the key line only",
+            ["latitude:  # synthetic-coords: t", f"  {lat}", "longitude:", f"  {lon}"],
+            True,
+        ),
         ("split keys, low precision", ["latitude:", "  51.5", "longitude:", "  -0.1"], False),
         ("numbers in sibling nested mappings", ["zone_a:", f"  radius: {lat}", "zone_b:", f"  radius: {lon}"], False),
-        ("nested mappings under commented keys", ["zone_a:  # home", f"  radius: {lat}", "zone_b:  # work", f"  radius: {lon}"], False),
+        (
+            "nested mappings under commented keys",
+            ["zone_a:  # home", f"  radius: {lat}", "zone_b:  # work", f"  radius: {lon}"],
+            False,
+        ),
         ("block scalars are not split keys", ["a: |", f"  {lat}", "b: >", f"  {lon}"], False),
         ("value not deeper than its key", ["a:", f"{lat}", "b:", f"{lon}"], False),
         ("comment ending in a colon is not a key", [f"gain: {lat}", "# offset:", f"  {lon}"], False),
-        ("split JSON, last property closes the object", ["{", '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}}}"], True),
-        ("split JSON, last value closes an array", ["[", '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}]"], True),
-        ("split JSON, closes object then array", ["[{", '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}}}]"], True),
-        ("split JSON, nested closes then a comma", ['{"a": {', '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}}}}},"], True),
-        ("split JSON, array then object close", ['{"a": [{', '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}}}]}}"], True),
+        (
+            "split JSON, last property closes the object",
+            ["{", '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}}}"],
+            True,
+        ),
+        (
+            "split JSON, last value closes an array",
+            ["[", '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}]"],
+            True,
+        ),
+        (
+            "split JSON, closes object then array",
+            ["[{", '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}}}]"],
+            True,
+        ),
+        (
+            "split JSON, nested closes then a comma",
+            ['{"a": {', '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}}}}},"],
+            True,
+        ),
+        (
+            "split JSON, array then object close",
+            ['{"a": [{', '  "latitude":', f"    {lat},", '  "longitude":', f"    {lon}}}]}}"],
+            True,
+        ),
         ("split values followed by other text", ["gain:", f"  {lat}}} dB", "trim:", f"  {lon} dB"], False),
-        ("closer with no partner coordinate", ["{", '  "latitude":', f"    {lat}}}", "{", '  "zoom":', "    3}"], False),
+        (
+            "closer with no partner coordinate",
+            ["{", '  "latitude":', f"    {lat}}}", "{", '  "zoom":', "    3}"],
+            False,
+        ),
     ]
     failed = 0
     for name, lines, want in cases:
@@ -303,8 +373,7 @@ def self_test():
             os.chdir(cwd)
         if code != 1:
             failed += 1
-            print(f"pii-check self-test FAILED: scan() returned {code} on a planted pair, not 1",
-                  file=sys.stderr)
+            print(f"pii-check self-test FAILED: scan() returned {code} on a planted pair, not 1", file=sys.stderr)
     if failed:
         return 2
     print(f"pii-check self-test: {len(cases)} cases ok, and scan() finds a planted pair")

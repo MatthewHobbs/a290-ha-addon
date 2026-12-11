@@ -18,6 +18,7 @@ Usage: seed.py --base http://localhost:8123 --token <access_token> [--dashboards
                 [--pass <name>] [--manifest <manifest.json>]
        seed.py --list-passes
 """
+
 import argparse
 import asyncio
 import functools
@@ -33,6 +34,8 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DASH_DIR_DEFAULT = os.path.join(HERE, "..", "alpine_a290", "dashboards")
+
+
 def _ago(**delta):
     """An ISO timestamp `delta` before now, for entities the frontend renders as relative time."""
     return (datetime.now(timezone.utc) - timedelta(**delta)).isoformat()
@@ -69,7 +72,8 @@ ENTITY_RE = re.compile(
     r"\b(sensor|binary_sensor|number|device_tracker|switch|button|climate|select|light|"
     r"cover|lock|fan|person|zone|sun|weather|input_boolean|input_number|input_text|"
     r"input_button|input_datetime)"
-    r"\.[a-z0-9_]+\b")
+    r"\.[a-z0-9_]+\b"
+)
 
 # Representative states for the A290 entities — realistic lengths/values to reproduce the
 # real layout (and thus any truncation). Anything referenced but not listed gets a sane
@@ -93,10 +97,14 @@ KNOWN = {
     # Writable numbers, not sensors: the dashboards read number.* (catalog.NUMBERS). Seeded as
     # sensor.* they were never referenced, and the numbers fell back to the generic "50".
     # device_class battery as the core publishes it, so the seeded control matches the real one.
-    "number.alpine_a290_charge_target_soc": ("80", {"min": 55, "max": 100, "step": 5, "mode": "slider",
-        "unit_of_measurement": "%", "device_class": "battery"}),
-    "number.alpine_a290_minimum_soc": ("20", {"min": 15, "max": 45, "step": 5, "mode": "slider",
-        "unit_of_measurement": "%", "device_class": "battery"}),
+    "number.alpine_a290_charge_target_soc": (
+        "80",
+        {"min": 55, "max": 100, "step": 5, "mode": "slider", "unit_of_measurement": "%", "device_class": "battery"},
+    ),
+    "number.alpine_a290_minimum_soc": (
+        "20",
+        {"min": 15, "max": 45, "step": 5, "mode": "slider", "unit_of_measurement": "%", "device_class": "battery"},
+    ),
     "sensor.alpine_a290_hvac_soc_threshold": ("40", {"unit_of_measurement": "%", "device_class": "battery"}),
     "sensor.alpine_a290_preconditioning_temperature": ("20", {"unit_of_measurement": "°C"}),
     "sensor.alpine_a290_last_charge_type": ("Rapid/Public", {"icon": "mdi:ev-station"}),
@@ -128,22 +136,54 @@ KNOWN = {
     # Demo Octopus Intelligent charger entities (Smart Charging card / bubble pop-up).
     "switch.demo_intelligent_smart_charge": ("on", {"icon": "mdi:ev-station"}),
     "switch.demo_intelligent_bump_charge": ("off", {"icon": "mdi:battery-plus-variant"}),
-    "number.demo_intelligent_charge_target": ("90", {"min": 10, "max": 100, "step": 1,
-        "mode": "slider", "unit_of_measurement": "%", "device_class": "battery"}),
-    "select.demo_intelligent_target_time": ("06:30", {"icon": "mdi:clock-outline",
-        "options": ["04:00", "04:30", "05:00", "05:30", "06:00", "06:30", "07:00", "07:30",
-                    "08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00"]}),
-    "binary_sensor.demo_intelligent_dispatching": ("on", {"friendly_name": "Dispatching",
-        "next_start": "2026-06-27T23:30:00+00:00", "next_end": "2026-06-28T05:30:00+00:00"}),
+    "number.demo_intelligent_charge_target": (
+        "90",
+        {"min": 10, "max": 100, "step": 1, "mode": "slider", "unit_of_measurement": "%", "device_class": "battery"},
+    ),
+    "select.demo_intelligent_target_time": (
+        "06:30",
+        {
+            "icon": "mdi:clock-outline",
+            "options": [
+                "04:00",
+                "04:30",
+                "05:00",
+                "05:30",
+                "06:00",
+                "06:30",
+                "07:00",
+                "07:30",
+                "08:00",
+                "08:30",
+                "09:00",
+                "09:30",
+                "10:00",
+                "10:30",
+                "11:00",
+            ],
+        },
+    ),
+    "binary_sensor.demo_intelligent_dispatching": (
+        "on",
+        {
+            "friendly_name": "Dispatching",
+            "next_start": "2026-06-27T23:30:00+00:00",
+            "next_end": "2026-06-28T05:30:00+00:00",
+        },
+    ),
 }
 # Timestamps a problem sensor is computed from, so no pass seeds a pair production cannot publish:
 # data_stale is on exactly when last_updated is older than the stale_hours option (36h default, 48h
 # maximum). {timestamp: (problem sensor, option, {its state: age})}; every pass reseeds these.
 DERIVED_AGE = {
-    "sensor.alpine_a290_last_updated": ("binary_sensor.alpine_a290_data_stale", "stale_hours", {
-        "on": {"days": 2, "hours": 3, "minutes": 12},  # 51h12m: stale under any stale_hours
-        "off": {"hours": 3, "minutes": 12},
-    }),
+    "sensor.alpine_a290_last_updated": (
+        "binary_sensor.alpine_a290_data_stale",
+        "stale_hours",
+        {
+            "on": {"days": 2, "hours": 3, "minutes": 12},  # 51h12m: stale under any stale_hours
+            "off": {"hours": 3, "minutes": 12},
+        },
+    ),
 }
 # States production cannot publish apart: {(sensor, state): {sensor: the state it forces}}.
 # poll_failing is on only when the last successful poll is older than stale_hours, and the car
@@ -177,7 +217,15 @@ HELPER_STATES = {
 DEFAULTS = {
     "binary_sensor": ("off", {}),
     "number": ("50", {"min": 15, "max": 100, "step": 5, "mode": "slider", "unit_of_measurement": "%"}),
-    "device_tracker": ("home", {"latitude": 51.5074, "longitude": -0.1278, "gps_accuracy": 8, "source_type": "gps"}),  # synthetic-coords: Trafalgar Square, a public landmark
+    "device_tracker": (
+        "home",
+        {
+            "latitude": 51.5074,  # synthetic-coords: Trafalgar Square, a public landmark
+            "longitude": -0.1278,
+            "gps_accuracy": 8,
+            "source_type": "gps",
+        },
+    ),
     "switch": ("off", {}),
     "button": ("unknown", {}),
     # Test-mode helpers (a290_test_* package): seeded idle, as if the package is installed, so the
@@ -200,6 +248,7 @@ def _slug(text):
 def _catalog():
     sys.path.insert(0, os.path.abspath(APP_DIR))
     import catalog
+
     return catalog
 
 
@@ -211,8 +260,11 @@ def problem_sensors():
     """entity_id of every problem-class binary sensor the add-on publishes. Derived from the
     catalog the way HA derives it, slug(device name + entity name), so it follows a rename and
     the r5 twin's catalog without a list here to fall out of step."""
-    return frozenset(f"binary_sensor.{device_slug()}_{_slug(name)}"
-                     for name, dclass in _catalog().BINARY_SENSORS.values() if dclass == "problem")
+    return frozenset(
+        f"binary_sensor.{device_slug()}_{_slug(name)}"
+        for name, dclass in _catalog().BINARY_SENSORS.values()
+        if dclass == "problem"
+    )
 
 
 def option_default(option):
@@ -237,8 +289,10 @@ def helper_states():
                     if ent.get("name") in HELPER_STATES:
                         found[f"{dom}.{_slug(ent['name'])}"] = HELPER_STATES[ent["name"]]
     if len(found) != len(HELPER_STATES):
-        raise SystemExit(f"HELPER_STATES names a template sensor no file in {TEMPLATE_DIR} defines: "
-                         f"{sorted(HELPER_STATES)} vs {sorted(found)}")
+        raise SystemExit(
+            f"HELPER_STATES names a template sensor no file in {TEMPLATE_DIR} defines: "
+            f"{sorted(HELPER_STATES)} vs {sorted(found)}"
+        )
     return found
 
 
@@ -266,9 +320,13 @@ def state_for(eid, problems=frozenset(), states=None):
 def unreachable(states, ages=None):
     """Why production could not publish these together: `states` {problem sensor: state}, `ages`
     {DERIVED_AGE timestamp: hours old}. Empty when it could."""
-    why = [f"{a} {sa} forces {b} {sb}, seeded {states[b]}"
-           for (a, sa), then in IMPLIES.items() if states.get(a) == sa
-           for b, sb in then.items() if states.get(b, sb) != sb]
+    why = [
+        f"{a} {sa} forces {b} {sb}, seeded {states[b]}"
+        for (a, sa), then in IMPLIES.items()
+        if states.get(a) == sa
+        for b, sb in then.items()
+        if states.get(b, sb) != sb
+    ]
     for ts, hours in (ages or {}).items():
         src, option, _ = DERIVED_AGE[ts]
         limit = option_default(option)
@@ -281,8 +339,13 @@ def close(states):
     """`states` with every IMPLIES consequence applied, until none changes anything."""
     out = dict(states)
     for _ in range(len(out) + 1):
-        forced = {b: sb for (a, sa), then in IMPLIES.items() if out.get(a) == sa
-                  for b, sb in then.items() if b in out and out[b] != sb}
+        forced = {
+            b: sb
+            for (a, sa), then in IMPLIES.items()
+            if out.get(a) == sa
+            for b, sb in then.items()
+            if b in out and out[b] != sb
+        }
         if not forced:
             return out
         out.update(forced)
@@ -305,8 +368,10 @@ def derive_passes(referenced, toggles=TOGGLES):
     KNOWN unless it is the toggle's own, so each reseed puts the previous pass's state back."""
     normal = {eid: state_for(eid)[0] for eid in sorted(referenced)}
     fixed = {eid: state_for(eid)[0] for eid in sorted(toggles)}
-    passes = [("", {**fixed, **normal}),
-              ("alarm", {**fixed, **close({eid: _invert(eid, st) for eid, st in normal.items()})})]
+    passes = [
+        ("", {**fixed, **normal}),
+        ("alarm", {**fixed, **close({eid: _invert(eid, st) for eid, st in normal.items()})}),
+    ]
     prefix = device_slug() + "_"
 
     def pass_name(eid, state):
@@ -337,7 +402,8 @@ def derive_passes(referenced, toggles=TOGGLES):
 TEXT_KEYS = {"primary", "secondary", "name", "label", "title", "heading", "content"}
 IF_IS_STATE = re.compile(
     r"^([^{}]*)\{%-?\s*if\s+is_state\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)\s*-?%\}([^{}]*)"
-    r"\{%-?\s*else\s*-?%\}([^{}]*)\{%-?\s*endif\s*-?%\}([^{}]*)$")
+    r"\{%-?\s*else\s*-?%\}([^{}]*)\{%-?\s*endif\s*-?%\}([^{}]*)$"
+)
 # Actions run on a tap: whatever they name is not on the page, so never an expected label.
 ACTION_KEYS = {"tap_action", "hold_action", "double_tap_action"}
 
@@ -435,8 +501,9 @@ def expected_labels(views, states, effective):
                 return
             m = IF_IS_STATE.match(node)
             if not m or m.group(2) not in states:
-                raise SystemExit(f"cannot assert the {key!r} template on {keyed}; "
-                                 f"extend seed.expected_labels for it: {node[:160]!r}")
+                raise SystemExit(
+                    f"cannot assert the {key!r} template on {keyed}; extend seed.expected_labels for it: {node[:160]!r}"
+                )
             before, eid, st, if_text, else_text, after = m.groups()
             text = before + (if_text if states[eid] == st else else_text) + after
             found.append((text.strip(), {eid}, popup))
@@ -517,8 +584,10 @@ def state_text(eid, state, attrs):
     if domain in ON_OFF_DOMAINS:
         table = BINARY_CLASS_TEXT.get(attrs.get("device_class") if domain == "binary_sensor" else None)
         if table is None or state not in table:
-            raise SystemExit(f"{eid} {state!r} (device_class {attrs.get('device_class')!r}): extend "
-                             "seed.BINARY_CLASS_TEXT with the word Home Assistant shows for it")
+            raise SystemExit(
+                f"{eid} {state!r} (device_class {attrs.get('device_class')!r}): extend "
+                "seed.BINARY_CLASS_TEXT with the word Home Assistant shows for it"
+            )
         return table[state]
     if domain == "device_tracker":
         return TRACKER_TEXT.get(state, state)
@@ -542,7 +611,7 @@ def card_tag(card_type):
     """The element a card type renders as: `custom:x` is `<x>`, a core `y` is `<hui-y-card>`."""
     if not isinstance(card_type, str) or not card_type:
         raise SystemExit(f"a card has no type: {card_type!r}")
-    return card_type[len("custom:"):] if card_type.startswith("custom:") else f"hui-{card_type.replace('_', '-')}-card"
+    return card_type[len("custom:") :] if card_type.startswith("custom:") else f"hui-{card_type.replace('_', '-')}-card"
 
 
 def _pct(eff, eid):
@@ -555,10 +624,14 @@ def _charge_status_badges(eff):
     card renders it (`${v}%` of the raw state). `Charging` replaces `Current SOC` while the
     charging sensor is on."""
     charging = eff["binary_sensor.alpine_a290_charging"][0] == "on"
-    return {"custom_fields.min_badge": ["Min SOC", _pct(eff, "number.alpine_a290_minimum_soc")],
-            "custom_fields.max_badge": ["Target SOC", _pct(eff, "number.alpine_a290_charge_target_soc")],
-            "custom_fields.current_badge": ["Charging" if charging else "Current SOC",
-                                            _pct(eff, "sensor.alpine_a290_battery_level")]}
+    return {
+        "custom_fields.min_badge": ["Min SOC", _pct(eff, "number.alpine_a290_minimum_soc")],
+        "custom_fields.max_badge": ["Target SOC", _pct(eff, "number.alpine_a290_charge_target_soc")],
+        "custom_fields.current_badge": [
+            "Charging" if charging else "Current SOC",
+            _pct(eff, "sensor.alpine_a290_battery_level"),
+        ],
+    }
 
 
 def _offpeak_window(eff):
@@ -584,9 +657,18 @@ def _offpeak_window(eff):
 # declaration, a declaration no card matches, and two cards matching one are each a manifest-time
 # error, so nothing is scanned on a guess and nothing goes stale quietly.
 DECLARED = {
-    ("alpine-bubble", "#alpine-charge", "custom:button-card", "sensor.alpine_a290_battery_level"): _charge_status_badges,
-    ("alpine-bubble", "#alpine-charging", "custom:mushroom-template-card",
-     CHARGER_DEMO["A290_CHARGER_DISPATCHING"]): _offpeak_window,
+    (
+        "alpine-bubble",
+        "#alpine-charge",
+        "custom:button-card",
+        "sensor.alpine_a290_battery_level",
+    ): _charge_status_badges,
+    (
+        "alpine-bubble",
+        "#alpine-charging",
+        "custom:mushroom-template-card",
+        CHARGER_DEMO["A290_CHARGER_DISPATCHING"],
+    ): _offpeak_window,
 }
 
 
@@ -603,18 +685,24 @@ def _make_short_date(eid):
 # with no entry, and an entry matching no card, are each a manifest-time error, same guarantee as
 # DECLARED.
 STATE_TEXT_OVERRIDE = {
-    ("alpine-bubble", "#alpine-activity", "sensor.alpine_a290_hvac_last_activity", "HVAC"):
-        _make_short_date("sensor.alpine_a290_hvac_last_activity"),
-    ("alpine-bubble", "#alpine-activity", "sensor.alpine_a290_last_updated", "Battery"):
-        _make_short_date("sensor.alpine_a290_last_updated"),
-    ("alpine-bubble", "#alpine-activity", "sensor.alpine_a290_gps_last_activity", "GPS"):
-        _make_short_date("sensor.alpine_a290_gps_last_activity"),
-    ("alpine-bubble", "#alpine-lastcharge", "sensor.alpine_a290_last_charge_start", "Started"):
-        _make_short_date("sensor.alpine_a290_last_charge_start"),
-    ("alpine-bubble", "#alpine-lastcharge", "sensor.alpine_a290_last_charge_end", "Ended"):
-        _make_short_date("sensor.alpine_a290_last_charge_end"),
-    ("alpine-bubble", "#alpine-lastcharge", "sensor.alpine_a290_last_charge_start", "Date"):
-        _make_short_date("sensor.alpine_a290_last_charge_start"),
+    ("alpine-bubble", "#alpine-activity", "sensor.alpine_a290_hvac_last_activity", "HVAC"): _make_short_date(
+        "sensor.alpine_a290_hvac_last_activity"
+    ),
+    ("alpine-bubble", "#alpine-activity", "sensor.alpine_a290_last_updated", "Battery"): _make_short_date(
+        "sensor.alpine_a290_last_updated"
+    ),
+    ("alpine-bubble", "#alpine-activity", "sensor.alpine_a290_gps_last_activity", "GPS"): _make_short_date(
+        "sensor.alpine_a290_gps_last_activity"
+    ),
+    ("alpine-bubble", "#alpine-lastcharge", "sensor.alpine_a290_last_charge_start", "Started"): _make_short_date(
+        "sensor.alpine_a290_last_charge_start"
+    ),
+    ("alpine-bubble", "#alpine-lastcharge", "sensor.alpine_a290_last_charge_end", "Ended"): _make_short_date(
+        "sensor.alpine_a290_last_charge_end"
+    ),
+    ("alpine-bubble", "#alpine-lastcharge", "sensor.alpine_a290_last_charge_start", "Date"): _make_short_date(
+        "sensor.alpine_a290_last_charge_start"
+    ),
 }
 
 
@@ -711,23 +799,28 @@ def popup_items(url_path, popup, effective, declared=DECLARED):
         if "state_content" in card:
             unread.append("state_content")
         if unread:
-            raise SystemExit(f"{where}: card {path} ({ctype}) has visible-text fields the collector cannot "
-                             f"read and no DECLARED entry covers: {unread}; declare what they render")
+            raise SystemExit(
+                f"{where}: card {path} ({ctype}) has visible-text fields the collector cannot "
+                f"read and no DECLARED entry covers: {unread}; declare what they render"
+            )
         if stale := sorted(set(given) - consumed):
             raise SystemExit(f"{where}: the declaration {key} names fields card {path} does not have: {stale}")
         if _shows_state(card):
             eid = card.get("entity")
             if eid not in effective:
-                raise SystemExit(f"{where}: card {path} ({ctype}) shows the state of {eid!r}, which the seed "
-                                 "does not set")
+                raise SystemExit(
+                    f"{where}: card {path} ({ctype}) shows the state of {eid!r}, which the seed does not set"
+                )
             styles = card.get("styles")
             if isinstance(styles, str) and ".bubble-state')" in styles and ".textContent=" in styles:
                 okey = (url_path, popup.get("hash"), eid, card.get("name"))
                 fn = STATE_TEXT_OVERRIDE.get(okey)
                 if fn is None:
-                    raise SystemExit(f"{where}: card {path} ({ctype}) overrides its state display in "
-                                     f"styles and no STATE_TEXT_OVERRIDE entry covers {okey}; declare "
-                                     "what it renders")
+                    raise SystemExit(
+                        f"{where}: card {path} ({ctype}) overrides its state display in "
+                        f"styles and no STATE_TEXT_OVERRIDE entry covers {okey}; declare "
+                        "what it renders"
+                    )
                 out.append(fn(effective))
                 used.add(("state", *okey))
             else:
@@ -769,8 +862,10 @@ def popups_in(views):
                 bubble = True
             if node.get("card_type") == "pop-up":
                 if not node.get("hash") or not node.get("name"):
-                    raise SystemExit("a pop-up without a hash or a name cannot be opened and proved open: "
-                                     f"{ {k: node.get(k) for k in ('hash', 'name')} }")
+                    raise SystemExit(
+                        "a pop-up without a hash or a name cannot be opened and proved open: "
+                        f"{ {k: node.get(k) for k in ('hash', 'name')} }"
+                    )
                 popups.append((node["hash"], node["name"], node))
             if node.get("action") == "navigate" and str(node.get("navigation_path", "")).startswith("#"):
                 targets.append(node["navigation_path"])
@@ -788,8 +883,10 @@ def popups_in(views):
     if dead := sorted(set(targets) - set(hashes)):
         raise SystemExit(f"navigate actions target pop-ups the dashboard does not define: {dead}")
     if bubble and len(popups) < MIN_POPUPS:
-        raise SystemExit(f"a Bubble dashboard defines {len(popups)} pop-ups, fewer than MIN_POPUPS "
-                         f"{MIN_POPUPS}: the harness is not finding them")
+        raise SystemExit(
+            f"a Bubble dashboard defines {len(popups)} pop-ups, fewer than MIN_POPUPS "
+            f"{MIN_POPUPS}: the harness is not finding them"
+        )
     return popups
 
 
@@ -832,8 +929,9 @@ async def seed_states(session, base, token, entities, problems=frozenset(), stat
     for eid in entities:
         st, attrs = state_for(eid, problems, states)
         posted[eid] = st
-        async with session.post(f"{base}/api/states/{eid}", headers=headers,
-                                json={"state": st, "attributes": attrs}) as r:
+        async with session.post(
+            f"{base}/api/states/{eid}", headers=headers, json={"state": st, "attributes": attrs}
+        ) as r:
             if r.status not in (200, 201):
                 print(f"  ! {eid}: HTTP {r.status}", file=sys.stderr)
     print(f"  seeded {len(entities)} entity states")
@@ -893,31 +991,45 @@ def write_manifest(path, built, name, states, normal, posted=None):
             raise SystemExit(f"{where} pass: STATE_TEXT_OVERRIDE entries match no card in {url_path}: {stale}")
         if name and not refs & changed:
             continue
-        popups = [(h, n, node) for h, n, node in every
-                  if not name or set(extract_entities([yaml.safe_dump(node)])) & changed]
+        popups = [
+            (h, n, node) for h, n, node in every if not name or set(extract_entities([yaml.safe_dump(node)])) & changed
+        ]
         opened = {h for h, _, _ in popups}
         # A label inside a pop-up this pass does not open is not on the page; the pass that opens
         # it (the pop-up references a changed state, so some pass does) asserts it.
-        pairs = [(label, eids, popup) for label, eids, popup in expected_labels(views, states, effective)
-                 if popup is None or popup in opened]
+        pairs = [
+            (label, eids, popup)
+            for label, eids, popup in expected_labels(views, states, effective)
+            if popup is None or popup in opened
+        ]
         # The labels are read from the same file a regression would edit: hard-code a switching
         # tile and its expected branch vanishes with it. What survives is the sensor still being
         # referenced (its icon/colour templates) with no text left switching on it; fail on that.
         # Every referenced sensor changes in some pass (derive_passes), so each is checked once.
         silent = (refs & changed & states.keys()) - {eid for _, eids, _ in pairs for eid in eids}
         if silent:
-            raise SystemExit(f"{where} pass: {url_path} references {sorted(silent)} but no text on it "
-                             "switches on them in a form the gate can assert (a conditional card's "
-                             "name, or an IF_IS_STATE text template), so this pass cannot fail "
-                             "for them")
+            raise SystemExit(
+                f"{where} pass: {url_path} references {sorted(silent)} but no text on it "
+                "switches on them in a form the gate can assert (a conditional card's "
+                "name, or an IF_IS_STATE text template), so this pass cannot fail "
+                "for them"
+            )
 
         labels_in = {}
         for label, _, popup in pairs:
-            labels_in.setdefault(popup, {})[label] = None   # a dict: unique, in order
-        manifest[url_path] = {"labels": list(labels_in.get(None, {})),
-                              "popups": [{"hash": h, "name": n, "labels": list(labels_in.get(h, {})),
-                                          "cards": [[tag, texts] for tag, texts in items[h]]}
-                                         for h, n, _ in popups]}
+            labels_in.setdefault(popup, {})[label] = None  # a dict: unique, in order
+        manifest[url_path] = {
+            "labels": list(labels_in.get(None, {})),
+            "popups": [
+                {
+                    "hash": h,
+                    "name": n,
+                    "labels": list(labels_in.get(h, {})),
+                    "cards": [[tag, texts] for tag, texts in items[h]],
+                }
+                for h, n, _ in popups
+            ],
+        }
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, indent=1)
     print(f"  {where} pass checks {manifest}")
@@ -940,9 +1052,10 @@ def inject_smart_charging(url_path, views):
     sys.path.insert(0, os.path.abspath(APP_DIR))
     os.environ.update(CHARGER_DEMO)
     import deploy
+
     if "bubble" in url_path:
         deploy._inject_bubble_charging(views[0])
-    elif (cards := deploy._charger_cards()):
+    elif cards := deploy._charger_cards():
         deploy._add_cards(views[0], cards)
 
 
@@ -959,15 +1072,30 @@ def self_test():
     text = open(os.path.join(DASH_DIR_DEFAULT, DASHBOARDS["alpine-bubble"])).read()
     found = set(re.findall(r"const q=(new Intl\.DateTimeFormat\(.+?\));el\.textContent=(.+?);\}return", text))
     if len(found) != 1:
-        print(f"seed self-test FAILED: expected one distinct date-formatting snippet in "
-              f"{DASHBOARDS['alpine-bubble']}, found {len(found)}", file=sys.stderr)
+        print(
+            f"seed self-test FAILED: expected one distinct date-formatting snippet in "
+            f"{DASHBOARDS['alpine-bubble']}, found {len(found)}",
+            file=sys.stderr,
+        )
         return 1
     intl, expr = found.pop()
-    js = ("(iso) => { const d = new Date(iso); const q = "
-          + intl.replace("hass.config.time_zone", "'UTC'") + "; return " + expr + "; }")
-    dates = ["2026-10-02T18:05:00+00:00", "2026-10-09T00:00:00+00:00", "2026-10-10T23:59:00+00:00",
-             "2026-01-01T00:00:00+00:00", "2026-09-27T08:52:00+00:00", "2026-03-05T07:05:00+00:00",
-             "2026-12-31T23:59:00+00:00", "2027-01-01T00:00:00+00:00"]
+    js = (
+        "(iso) => { const d = new Date(iso); const q = "
+        + intl.replace("hass.config.time_zone", "'UTC'")
+        + "; return "
+        + expr
+        + "; }"
+    )
+    dates = [
+        "2026-10-02T18:05:00+00:00",
+        "2026-10-09T00:00:00+00:00",
+        "2026-10-10T23:59:00+00:00",
+        "2026-01-01T00:00:00+00:00",
+        "2026-09-27T08:52:00+00:00",
+        "2026-03-05T07:05:00+00:00",
+        "2026-12-31T23:59:00+00:00",
+        "2027-01-01T00:00:00+00:00",
+    ]
     bad = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
@@ -978,8 +1106,10 @@ def self_test():
                 bad.append((iso, rendered, expected))
         browser.close()
     for iso, rendered, expected in bad:
-        print(f"seed self-test FAILED: {iso}: the dashboard renders {rendered!r}, the gate expects "
-              f"{expected!r}", file=sys.stderr)
+        print(
+            f"seed self-test FAILED: {iso}: the dashboard renders {rendered!r}, the gate expects {expected!r}",
+            file=sys.stderr,
+        )
     if not bad:
         print(f"seed self-test: {len(dates)} dates render as the gate expects")
     return 1 if bad else 0
@@ -987,14 +1117,22 @@ def self_test():
 
 async def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--self-test", action="store_true",
-                    help="check the gate's short-date model against the shipped dashboard JS in a real browser")
+    ap.add_argument(
+        "--self-test",
+        action="store_true",
+        help="check the gate's short-date model against the shipped dashboard JS in a real browser",
+    )
     ap.add_argument("--base", default="http://localhost:8123")
     ap.add_argument("--token")
     ap.add_argument("--dashboards", default=DASH_DIR_DEFAULT)
     ap.add_argument("--list-passes", action="store_true", help="print the named passes, one per line")
-    ap.add_argument("--pass", dest="pass_name", default="", metavar="NAME",
-                    help="reseed an already-seeded instance for this named pass")
+    ap.add_argument(
+        "--pass",
+        dest="pass_name",
+        default="",
+        metavar="NAME",
+        help="reseed an already-seeded instance for this named pass",
+    )
     ap.add_argument("--manifest", help="write the pass's {dashboard: [expected labels]} here")
     args = ap.parse_args()
 
@@ -1008,11 +1146,16 @@ async def main():
     entities = extract_entities([yaml.safe_dump(v) for v in built.values()])
     problems = problem_sensors()
     # A rename in the catalog would otherwise make a relation match nothing and pass silently.
-    declared = ({a for a, _ in IMPLIES} | {b for then in IMPLIES.values() for b in then}
-                | {src for src, _, _ in DERIVED_AGE.values()})
+    declared = (
+        {a for a, _ in IMPLIES}
+        | {b for then in IMPLIES.values() for b in then}
+        | {src for src, _, _ in DERIVED_AGE.values()}
+    )
     if declared - problems:
-        raise SystemExit(f"IMPLIES/DERIVED_AGE name {sorted(declared - problems)}, which the catalog "
-                         f"does not publish as problem sensors {sorted(problems)}")
+        raise SystemExit(
+            f"IMPLIES/DERIVED_AGE name {sorted(declared - problems)}, which the catalog "
+            f"does not publish as problem sensors {sorted(problems)}"
+        )
     referenced = [eid for eid in entities if eid in problems]
     if not referenced:
         # No named pass would render anything and each would pass: the catalog-to-id derivation or
@@ -1068,17 +1211,24 @@ async def main():
             existing_dash = {d.get("url_path") for d in (await api.cmd(type="lovelace/dashboards/list") or [])}
             for url_path in DASHBOARDS:
                 if url_path not in existing_dash:
-                    await api.cmd(type="lovelace/dashboards/create", url_path=url_path,
-                                  title=url_path, icon="mdi:car-sports", mode="storage",
-                                  show_in_sidebar=True, require_admin=False)
+                    await api.cmd(
+                        type="lovelace/dashboards/create",
+                        url_path=url_path,
+                        title=url_path,
+                        icon="mdi:car-sports",
+                        mode="storage",
+                        show_in_sidebar=True,
+                        require_admin=False,
+                    )
                 views = built[url_path]
-                await api.cmd(type="lovelace/config/save", url_path=url_path,
-                              config={"title": url_path, "views": views})
+                await api.cmd(
+                    type="lovelace/config/save", url_path=url_path, config={"title": url_path, "views": views}
+                )
                 print(f"  deployed dashboard '{url_path}' ({len(views)} views)")
     print("Seed complete.")
 
 
 if __name__ == "__main__":
     if "--self-test" in sys.argv[1:]:
-        sys.exit(self_test())      # Playwright's sync API cannot run inside an event loop
+        sys.exit(self_test())  # Playwright's sync API cannot run inside an event loop
     asyncio.run(main())

@@ -5,6 +5,7 @@ the class of bug that has shipped broken dashboard tiles.
 publish_discovery reads mqtt.PUBLISH_LOCATION and _MQTT_CTX in the mqtt namespace, so tests
 patch/set those on the mqtt module. _on_message dispatches via the injected _COMMAND_HANDLER +
 _LOOP (main wires real ones at startup)."""
+
 import json
 import logging
 
@@ -38,7 +39,7 @@ def test_sensor_value_templates_strip_the_prefix():
         payload = c.pub.get(f"homeassistant/sensor/{mqtt.NODE}/{obj}/config")
         assert payload, f"{obj} not published"
         conf = json.loads(payload)
-        assert conf["value_template"] == "{{ value_json.%s }}" % obj[len("a290_"):]
+        assert conf["value_template"] == "{{ value_json.%s }}" % obj[len("a290_") :]
 
 
 def test_binary_sensor_value_templates_strip_the_prefix():
@@ -48,7 +49,7 @@ def test_binary_sensor_value_templates_strip_the_prefix():
         payload = c.pub.get(f"homeassistant/binary_sensor/{mqtt.NODE}/{obj}/config")
         assert payload, f"{obj} not published"
         conf = json.loads(payload)
-        assert conf["value_template"] == "{{ value_json.%s }}" % obj[len("a290_"):]
+        assert conf["value_template"] == "{{ value_json.%s }}" % obj[len("a290_") :]
 
 
 def test_distance_device_class_dropped_only_for_miles():
@@ -67,18 +68,17 @@ def test_distance_device_class_dropped_only_for_miles():
 
 def test_optional_sensors_cleared_when_unsupported():
     c = StubClient()
-    mqtt.publish_discovery(c, set(), "km")   # nothing supported
+    mqtt.publish_discovery(c, set(), "km")  # nothing supported
     for obj in catalog.OPTIONAL_ENDPOINTS["pressure"]:
         assert c.pub[f"homeassistant/sensor/{mqtt.NODE}/{obj}/config"] == ""
 
 
 def test_charge_start_button_cleared_others_published():
     c = StubClient()
-    supported = {ep for _n, _i, ep in catalog.ACTION_BUTTONS.values()
-                 if ep != "actions/charge-start"}
+    supported = {ep for _n, _i, ep in catalog.ACTION_BUTTONS.values() if ep != "actions/charge-start"}
     mqtt.publish_discovery(c, supported, "mi")
     base = f"homeassistant/button/{mqtt.NODE}"
-    assert c.pub[f"{base}/charge_start/config"] == ""              # forbidden -> cleared
+    assert c.pub[f"{base}/charge_start/config"] == ""  # forbidden -> cleared
     assert json.loads(c.pub[f"{base}/horn/config"])["name"] == "Sound Horn"
     assert json.loads(c.pub[f"{base}/climate_start/config"])["icon"] == "mdi:air-conditioner"
 
@@ -88,7 +88,7 @@ def test_numbers_published_when_soc_supported():
     mqtt.publish_discovery(c, {catalog.SOC_ENDPOINT}, "mi")
     base = f"homeassistant/number/{mqtt.NODE}"
     for obj, (name, _icon, mn, mx, step) in catalog.NUMBERS.items():
-        short = obj[len("a290_"):]
+        short = obj[len("a290_") :]
         conf = json.loads(c.pub[f"{base}/{short}/config"])
         assert conf["name"] == name
         assert conf["command_topic"] == f"{mqtt.CMD_PREFIX}{short}"
@@ -99,10 +99,10 @@ def test_numbers_published_when_soc_supported():
 
 def test_numbers_cleared_when_soc_unsupported():
     c = StubClient()
-    mqtt.publish_discovery(c, set(), "mi")   # soc-levels not supported
+    mqtt.publish_discovery(c, set(), "mi")  # soc-levels not supported
     base = f"homeassistant/number/{mqtt.NODE}"
     for obj in catalog.NUMBERS:
-        assert c.pub[f"{base}/{obj[len('a290_'):]}/config"] == ""
+        assert c.pub[f"{base}/{obj[len('a290_') :]}/config"] == ""
 
 
 def test_retired_soc_sensors_are_cleared():
@@ -137,8 +137,9 @@ def test_publish_discovery_location_enabled_vs_disabled(monkeypatch):
 
 def test_refresh_location_button_cleared_when_location_disabled(monkeypatch):
     # the location-refresh command suffix, derived from the catalog action table
-    (cmd,) = tuple(obj[len("a290_"):] for obj, (_n, _i, ep) in catalog.ACTION_BUTTONS.items()
-                   if ep == catalog.REFRESH_LOCATION_EP)
+    (cmd,) = tuple(
+        obj[len("a290_") :] for obj, (_n, _i, ep) in catalog.ACTION_BUTTONS.items() if ep == catalog.REFRESH_LOCATION_EP
+    )
     btn_topic = f"{mqtt.DISCOVERY_PREFIX}/button/{mqtt.NODE}/{cmd}/config"
     eps = set(catalog.OPTIONAL_ENDPOINTS) | {catalog.REFRESH_LOCATION_EP}
 
@@ -184,7 +185,7 @@ def test_mqtt_connect(monkeypatch):
         def reconnect_delay_set(self, **k):
             seen["delay"] = k
 
-        def connect_async(self, host, port, keepalive):   # v0.20.0: retries a broker that is down at boot
+        def connect_async(self, host, port, keepalive):  # v0.20.0: retries a broker that is down at boot
             seen["connect"] = (host, port)
 
         def loop_start(self):
@@ -196,16 +197,16 @@ def test_mqtt_connect(monkeypatch):
     monkeypatch.setenv("MQTT_PASS", "p")
     mqtt.mqtt_connect()
     assert seen["connect"][0] == "broker" and seen["loop"] and seen["auth"] == ("u", "p")
-    assert seen["delay"] == {"min_delay": 1, "max_delay": 120}   # bounded reconnect backoff
+    assert seen["delay"] == {"min_delay": 1, "max_delay": 120}  # bounded reconnect backoff
 
 
 def test_on_disconnect_warns_only_when_unexpected(caplog):
     with caplog.at_level(logging.DEBUG):
-        mqtt._on_disconnect(None, None, None, 0)   # clean disconnect
+        mqtt._on_disconnect(None, None, None, 0)  # clean disconnect
     assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
     caplog.clear()
     with caplog.at_level(logging.DEBUG):
-        mqtt._on_disconnect(None, None, None, 1)   # unexpected
+        mqtt._on_disconnect(None, None, None, 1)  # unexpected
     assert [r for r in caplog.records if r.levelno == logging.WARNING]
 
 
@@ -276,6 +277,7 @@ def test_runtime_never_writes_the_tracker_state_topic():
     and the behavioural contract already lives in the core's own tests.
     """
     import pathlib
+
     app = pathlib.Path(__file__).resolve().parent.parent / "app"
     offenders = [
         f"{f.name}:{n}: {line.strip()}"
