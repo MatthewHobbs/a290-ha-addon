@@ -42,7 +42,7 @@ model	alpine_a290/dashboards/Images/Map Markers/*	r5	only	6	r5's map markers per
 
 # ---------------------------------------------------------------- one repository only
 local	BACKLOG.md	a290	only	1	a290's own backlog; r5 tracks work in its issues
-local	docs/adr/0001-what-this-add-on-is-why-and-how.md	both	*	227	each repo's own retrospective record: the decisions and the evidence differ where the two cars and the two histories do
+local	docs/adr/0001-what-this-add-on-is-why-and-how.md	both	*	231	each repo's own retrospective record: the decisions and the evidence differ where the two cars and the two histories do. Count was 227 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 
 # ---------------------------------------------------------------- add-on config
 model	alpine_a290/config.yaml	r5	re:car_render	2	r5's render picker (see Images/Models)
@@ -55,7 +55,7 @@ model	alpine_a290/app/catalog.py	both	py:OBJ_PREFIX,ENV_PREFIX,NODE	11	each comm
 model	alpine_a290/app/catalog.py	both	py:DEVICE	2	device name and manufacturer (Alpine / Renault)
 pending	alpine_a290/app/catalog.py	both	py:SENSORS	6	r5 publishes Cabin Temperature, a290 retired it (the A290 never returns it; whether an R5 does is not established; open difference), plus comment wording. Target: owner decision on cabin temperature
 pending	alpine_a290/app/catalog.py	both	py:RETIRED_SENSORS	7	a290 retires cabin_temperature; comment wording. Target: follows the cabin-temperature decision
-model	alpine_a290/app/catalog.py	both	py:OPTIONAL_ENDPOINTS,PESSIMISTIC_ENDPOINTS	13	both list hvac-settings as a pessimistic optional endpoint; only the comment differs, and each names its own evidence
+model	alpine_a290/app/catalog.py	both	py:OPTIONAL_ENDPOINTS,PESSIMISTIC_ENDPOINTS	16	both list hvac-settings as a pessimistic optional endpoint; only the comment differs, and each names its own evidence. Count was 13 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 pending	alpine_a290/app/catalog.py	both	py:BINARY_SENSORS,ICONS	10	comment wording, and a290 gives last_successful_poll an icon. Target: port the icon to r5, converge the wording
 legacy	alpine_a290/app/catalog.py	both	py:ACTION_BUTTONS,BUTTON_CMD_OVERRIDES	13	r5 keeps the legacy command names lights/horn/hvac_start/hvac_stop through BUTTON_CMD_OVERRIDES; table order and comments follow. Goes with moving command names into model data
 legacy	alpine_a290/app/catalog.py	both	py:SOC_ENDPOINT,NUMBER_ROLES	7	r5 maps its legacy number names to set_battery_soc roles through NUMBER_ROLES. Goes with moving number roles into model data
@@ -65,19 +65,19 @@ model	alpine_a290/app/main.py	both	py:<docstring>	27	each docstring states its o
 pending	alpine_a290/app/main.py	both	py:<imports>	1	NUMBER_ROLES is r5's legacy role table, which goes with the naming migration. Target: move the role table into model data
 pending	alpine_a290/app/main.py	both	py:_P,LOCATION_CMDS,NUMBER_CMDS	19	a290 strips the object-id prefix with obj[_P:]; r5 uses str.removeprefix(OBJ_PREFIX), the better form. Target: port removeprefix to a290
 pending	alpine_a290/app/main.py	both	py:VERSION,CHARGE_STATUS_LABELS,PLUG_KM_DELTA,PLUG_SOC_DROP,PLUG_MIN_AGE,PLUG_MAX_AGE,setup_logging,API_TIMEOUT,save_state	21	comment and docstring wording only, plus an f-string vs concatenation in save_state; no behaviour differs. Target: converge when moving this code into the core, or when next touched
-pending	alpine_a290/app/main.py	both	py:_precondition_temp,_hvac_start_action,COMMAND_ACTIONS	11	both now resolve the temperature the same way; what remains is r5's legacy command keys. Target: move command keys into model data
+pending	alpine_a290/app/main.py	both	py:_precondition_temp,_hvac_start_action,COMMAND_ACTIONS	9	both now resolve the temperature the same way; what remains is r5's legacy command keys. Target: move command keys into model data. Count was 11 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 legacy	alpine_a290/app/main.py	both	re:climate_cmds=frozenset\(\{"(?:climate|hvac)_start", "(?:climate|hvac)_stop"\}\),	2	the climate ordering guard uses each model's existing MQTT button suffixes
 pending	alpine_a290/app/main.py	both	py:NUMBER_RANGES	2	the sliders' (min, max, step) table those bounds read. Target: r5 ports a290's runtime-hardening PR (charge-limit bounds)
-legacy	alpine_a290/app/main.py	both	py:_NUMBER_ROLE,set_soc_level	3	r5 resolves its legacy number names to roles through NUMBER_ROLES; a290 uses the shared default role mapping. Goes with moving number roles into model data
-pending	alpine_a290/app/main.py	both	py:_POLL_KEYS,poll_once	14	r5 maps its legacy data keys (_POLL_KEYS) and enables cabin temperature in poll_once; a290 uses the shared default keys. Target: move the keys into model data; cabin temperature follows its own decision
+legacy	alpine_a290/app/main.py	both	py:_NUMBER_ROLE,set_soc_level	9	r5 resolves its legacy number names to roles through NUMBER_ROLES; a290 uses the shared default role mapping. Goes with moving number roles into model data. Count was 3 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
+pending	alpine_a290/app/main.py	both	py:_POLL_KEYS,poll_once	40	r5 maps its legacy data keys (_POLL_KEYS) and enables cabin temperature in poll_once; a290 uses the shared default keys. Target: move the keys into model data; cabin temperature follows its own decision. Count was 14 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 pending	alpine_a290/app/main.py	both	py:main	4	both now delegate startup, poll loop, backoff, relogin cadence and shutdown to core run_main; r5 passes its legacy plug/timestamp keys, log_duration=True and early_signals=True. Target: move keys and runtime flags into model data
 
 # ---------------------------------------------------------------- deploy.py
 pending	alpine_a290/app/deploy.py	both	py:<docstring>	11	docstring wording. Target: converge the wording, or move the deploy engine into the core
 model	alpine_a290/app/deploy.py	both	py:IMG_MAP,_RENDER_TRIMS,_selected_render,_cdnify	18	r5's car_render option swaps the background for the chosen trim render
 model	alpine_a290/app/deploy.py	both	py:_CHARGE_TARGET_REC	2	one marker comment, now worded the same way apart from the car's name
-pending	alpine_a290/app/deploy.py	both	py:_fetch_dashboard,_REFRESH_LOCATION_BUTTON,_references,_drop_cards_referencing,_deploy_one,run_deploy	35	comment wording and the unrelated bubble/standard injection branches each add below the shared pruning logic. Target: converge wording.
-pending	alpine_a290/app/deploy.py	both	py:_WS	4	one comment. Target: converge, either way.
+pending	alpine_a290/app/deploy.py	both	py:_fetch_dashboard,_REFRESH_LOCATION_BUTTON,_references,_drop_cards_referencing,_deploy_one,run_deploy	56	comment wording and the unrelated bubble/standard injection branches each add below the shared pruning logic. Target: converge wording. Count was 35 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
+pending	alpine_a290/app/deploy.py	both	py:_WS	16	one comment. Target: converge, either way. Count was 4 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 
 # ---------------------------------------------------------------- dashboards
 model	alpine_a290/dashboards/Packages/a290_test.yaml	both	hunk:Every helper	2	each package names the OTHER car's test mode
@@ -91,13 +91,13 @@ local	alpine_a290/dashboards/INSTALLATION.md	r5	hunk:^### Migrating an existing	
 local	alpine_a290/dashboards/INSTALLATION.md	both	hunk:^- \*\*No `	2	the entity-picker prefix is r5 in r5's guide and alpine_a290 in a290's
 model	alpine_a290/dashboards/INSTALLATION.md	r5	hunk:^## Customising your	44	r5's trim and colour renders and map markers, preserved from CUSTOMISING in the installation guide; a290 has one render
 model	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:^> unreliable	3	cabin temperature is still published on R5 with support unestablished; a290 retired it
-local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:^\| Range \|	14	abbreviated production sensor tails retain R5's existing names; full entity-ID normalisation intentionally does not rewrite prose suffixes
+local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:^\| Range \|	26	abbreviated production sensor tails retain R5's existing names; full entity-ID normalisation intentionally does not rewrite prose suffixes. Count was 14 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:…_gps_last_activity	2	r5's current production battery timestamp is battery_last_activity, not last_updated
 model	alpine_a290/dashboards/USER-GUIDE.md	r5	hunk:That observation is from	1	the parked-car measurements are from an A290, not an R5
 local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:button\.alpine_a290_sound_horn	2	r5 keeps start_air_conditioner and stop_air_conditioner production control names
 model	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:Refresh Location is off by default	18	r5's retained greyed-out tile and climate naming/temperature fallback; observed A290 refresh and charge behaviour is explicitly inferred for R5
 model	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:`soc-levels` endpoint	2	a290's guide states A290 support; R5's guide leaves the displayed control gated on the car's supported endpoint
-local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:screen are real but old	7	r5's guide states the actual stale_hours threshold rather than promising an overnight stale warning with a 36-hour default
+local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:screen are real but old	9	r5's guide states the actual stale_hours threshold rather than promising an overnight stale warning with a 36-hour default. Count was 7 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 local	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:battery percentage on the dashboard	2	r5's current production battery timestamp remains battery_last_activity
 model	alpine_a290/dashboards/USER-GUIDE.md	both	hunk:The same entities and data, styled	5	r5 retains the standard dashboard's greyed-out charge tile, so a290's neither-dashboard statement cannot be copied; charger controls remain separate
 pending	alpine_a290/dashboards/front-end.txt	r5	hunk:name: Cabin Temp	14	r5's Cabin Temp card; the A290 never returns cabin temperature. Target: follows the cabin-temperature decision
@@ -115,13 +115,13 @@ local	.gitignore	both	*	3	section order differs; r5 ignores a local reference/ c
 
 # --- UI gate coverage: dispatching-off pass and all Bubble pop-ups
 # Listed before the whole-file harness entries below so these lines are taken here, not there.
-local	ui-tests/seed.py	both	py:self_test	4	each repo's short-date self-test indexes its own bubble dashboard by name (a290 alpine-bubble, r5 renault-5-bubble); the function is otherwise identical
-pending	ui-tests/seed.py	both	py:<docstring>,<imports>,TOGGLES,MIN_POPUPS,TEMPLATE_DIR,HELPER_STATES,helper_states,state_for,derive_passes,TEXT_KEYS,IF_IS_STATE,ACTION_KEYS,_reads_state,expected_labels,popups_in,write_manifest,main	17	both derive and seed the bundled pretty-location template; residue is MIN_POPUPS (a290 8, r5 9), template-seeding comment wording and helper_states's block/blk variable name. Target: retain each dashboard's pop-up floor until the dashboards converge; converge wording and variable naming
-pending	ui-tests/check_overflow.py	both	py:<docstring>,JS_POPUP_SHOWS,_missing_labels,POPUP_SHOT_NAMES,_open_popup,_capture_popup,run	89	r5 ported the harness updates (#124) and the service-worker barrier and recoveries (#139, from a290 #218); residue is comment wording and JS_POPUP_SHOWS's match-by-hash, which r5 has not ported. Target: converge wording; r5 ports the match-by-hash
+local	ui-tests/seed.py	both	py:self_test	37	each repo's short-date self-test indexes its own bubble dashboard by name (a290 alpine-bubble, r5 renault-5-bubble); the function is otherwise identical. Count was 4 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
+pending	ui-tests/seed.py	both	py:<docstring>,<imports>,TOGGLES,MIN_POPUPS,TEMPLATE_DIR,HELPER_STATES,helper_states,state_for,derive_passes,TEXT_KEYS,IF_IS_STATE,ACTION_KEYS,_reads_state,expected_labels,popups_in,write_manifest,main	135	both derive and seed the bundled pretty-location template; residue is MIN_POPUPS (a290 8, r5 9), template-seeding comment wording and helper_states's block/blk variable name. Target: retain each dashboard's pop-up floor until the dashboards converge; converge wording and variable naming. Count was 17 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
+pending	ui-tests/check_overflow.py	both	py:<docstring>,JS_POPUP_SHOWS,_missing_labels,POPUP_SHOT_NAMES,_open_popup,_capture_popup,run	307	r5 ported the harness updates (#124) and the service-worker barrier and recoveries (#139, from a290 #218); residue is comment wording and JS_POPUP_SHOWS's match-by-hash, which r5 has not ported. Target: converge wording; r5 ports the match-by-hash. Count was 89 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 
 # ---------------------------------------------------------------- UI harness (r5's harness PR is in flight)
-pending	ui-tests/check_overflow.py	both	*	78	residue after r5 #105 and #124 ported the harness: dashboard slugs, diag comments and wording. Target: converge wording; slugs follow r5's naming migration release
-pending	ui-tests/seed.py	both	*	99	residue after r5 #105, #124 and #201: dashboard slugs, KNOWN's charging-time entity and number-state formatting, and comment/docstring wording (including legacy timestamp names). Target: converge wording and formatting; ids follow r5's naming migration release
+pending	ui-tests/check_overflow.py	both	*	176	residue after r5 #105 and #124 ported the harness: dashboard slugs, diag comments and wording. Target: converge wording; slugs follow r5's naming migration release. Count was 78 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
+pending	ui-tests/seed.py	both	*	273	residue after r5 #105, #124 and #201: dashboard slugs, KNOWN's charging-time entity and number-state formatting, and comment/docstring wording (including legacy timestamp names). Target: converge wording and formatting; ids follow r5's naming migration release. Count was 99 before a290 was formatted ahead of r5. Target: recount once r5 PR #230 merges
 pending	ui-tests/README.md	both	*	75	residue after r5 #105: tile and timestamp names in the prose. Target: converge wording; names follow r5's naming migration release
 
 # ---------------------------------------------------------------- prose and tests, excused wholesale
@@ -139,3 +139,24 @@ pending	alpine_a290/README.md	both	*	40	the add-on's store README. Target: same 
 model	scripts/supervisor-pilot.sh	both	re:a290-supervisor|r5-supervisor|local_alpine_a290|local_renault_5|pilot-registry|pilot-build|pilot-no-egress	16	the pilot's container, registry, provenance-label and egress-rule names carry each add-on's own short name
 local	scripts/supervisor-pilot.sh	both	hunk:poll-success line is|addon_log_has "Published	4	r5's poll-success log line is "Published in <s>s" where a290's is "Published: ", so each pilot greps its own; the guard follows each repo's main.py and r5 keeps its line (confirmed on r5 2026-09-27)
 local	ui-tests/run.sh	both	re:^\# hand, together, when the gate's HA floor allows it	2	each copy names the other as the twin it must match; the sentence is otherwise the same
+# ---------------------------------------------------------------- a290 formatted ahead of r5 (delete when r5 PR #230 merges)
+pending	.github/workflows/ci.yaml	both	*	14	r5 lacks the ruff format and Prettier steps and the two release-gate scripts in ShellCheck, and its YAML is unformatted. Target: r5 PR #230
+pending	.github/workflows/release.yaml	both	*	18	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	.github/workflows/ui-tests.yaml	both	*	4	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	.hadolint.yaml	both	*	6	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	.prettierrc.json	a290	only	1	the Prettier config that r5 does not have yet. Target: r5 PR #230
+pending	alpine_a290/app/deploy.py	both	*	284	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	alpine_a290/app/main.py	both	*	62	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	alpine_a290/dashboards/INSTALLATION.md	both	*	24	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	alpine_a290/dashboards/USER-GUIDE.md	both	*	2	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	alpine_a290/tests/conftest.py	both	*	13	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	docs/adr/README.md	both	*	4	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	docs/dashboards-on-mobile.md	both	*	8	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	justfile	both	*	3	r5 lacks the ruff format and Prettier lines in the lint recipe. Target: r5 PR #230
+pending	scripts/adr_evidence_check.py	both	*	14	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	scripts/docs_sync_check.py	both	*	606	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	scripts/ha_minimum_check.py	both	*	29	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	scripts/parity_check.py	both	*	386	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	scripts/pii_check.py	both	*	118	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	scripts/prepare_release.py	both	*	58	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230
+pending	ui-tests/devices.json	both	*	49	formatting only: a290 has been through ruff format 0.17.1 or Prettier 3.10.2 and r5 has not. Target: r5 PR #230

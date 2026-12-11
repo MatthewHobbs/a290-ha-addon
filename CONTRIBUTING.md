@@ -62,12 +62,13 @@ lives in `renault-mqtt`, shared with the r5 add-on. The Dockerfile pins it by fu
 any runtime change, with the container boot.
 
 **CI tools.** The workflows and the justfile pin pytest, pytest-cov, bandit, pip-audit, playwright,
-ruff and Trivy's version, and nothing bumps them: Dependabot reads `uses:` action pins and
+ruff, Prettier and Trivy's version, and nothing bumps them: Dependabot reads `uses:` action pins and
 manifests, not versions quoted inside a workflow step or a justfile recipe. Raise them by hand,
 together, when a release matters — a major one separately. Workflow steps that need runtime
 packages install the hash-locked `requirements.txt`, never a hand pin, so runtime Python stays
 Dependabot's alone. ruff's version lives in `ruff.toml` (`required-version`), which `just lint`
-runs, and moves with its action's pin. The workflows' Python stays on 3.14, the add-on runtime's;
+runs, and moves with its action's pin. Prettier's version is written in the justfile and in
+`ci.yaml`; change both together. The workflows' Python stays on 3.14, the add-on runtime's;
 when the base image moves, move `python-version` with it.
 
 **`renault-api` follows upstream.** Dependabot proposes it weekly in a group of its own, so each
@@ -103,11 +104,13 @@ that every file and symbol [the decision record](docs/adr/0001-what-this-add-on-
 still exists (`just adr`), and hold code comments under 50 words. Run all of them locally before
 pushing, not just ruff and pytest. macOS and Linux behave differently (the UI gate has caught
 Linux-only font truncations a local macOS run missed), so a green local partial run is not a green
-CI. `just ci` runs the static gates.
+CI. `just ci` runs the static gates; its Prettier step needs Node.
 
 ```sh
 # lint — `just lint` runs exactly this, with the pinned ruff
-ruff check alpine_a290/app
+ruff check alpine_a290/app alpine_a290/tests scripts ui-tests
+ruff format --check alpine_a290/app alpine_a290/tests scripts ui-tests   # drop --check to fix
+git ls-files -z '*.md' '*.yaml' '*.yml' '*.json' | xargs -0 npx --yes prettier@3.10.2 --check   # --write to fix
 yamllint -c .yamllint alpine_a290 repository.yaml
 hadolint -c .hadolint.yaml alpine_a290/Dockerfile
 shellcheck alpine_a290/run.sh

@@ -38,13 +38,25 @@ jobs:
           additional_files: run.sh
 
       - name: ShellCheck (scripts)
-        run: shellcheck scripts/supervisor-pilot.sh scripts/check-version-order.sh scripts/test-check-version-order.sh
+        run: shellcheck scripts/supervisor-pilot.sh scripts/check-version-order.sh scripts/test-check-version-order.sh scripts/check-release-gates.sh scripts/test-check-release-gates.sh
 
       - name: Ruff (Python)
         uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
         with:
           version: "0.17.1"
           src: alpine_a290/app alpine_a290/tests scripts ui-tests
+
+      - name: Ruff format (Python)
+        uses: astral-sh/ruff-action@278981a28ce3188b1e39527901f38254bf3aac89 # v4.1.0
+        with:
+          version: "0.17.1"
+          args: format --check
+          src: alpine_a290/app alpine_a290/tests scripts ui-tests
+
+      # `shell: bash` for pipefail. The same command as `just lint`.
+      - name: Prettier (Markdown, YAML, JSON)
+        shell: bash
+        run: git ls-files -z '*.md' '*.yaml' '*.yml' '*.json' | xargs -0 npx --yes prettier@3.10.2 --check
 
       - name: Home Assistant add-on linter
         uses: frenck/action-addon-linter@479f4f053b96ed00a83ce2c7d8f858e22475aa98 # v2.21.3

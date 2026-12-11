@@ -114,6 +114,9 @@ lint:
     shellcheck alpine_a290/run.sh scripts/supervisor-pilot.sh scripts/check-version-order.sh scripts/test-check-version-order.sh scripts/check-release-gates.sh scripts/test-check-release-gates.sh
     # The ruff ruff.toml requires (required-version), so a local pass means what CI's pinned ruff means.
     uvx "ruff$(sed -n 's/^required-version = "\(.*\)"$/\1/p' ruff.toml)" check alpine_a290/app alpine_a290/tests scripts ui-tests
+    uvx "ruff$(sed -n 's/^required-version = "\(.*\)"$/\1/p' ruff.toml)" format --check alpine_a290/app alpine_a290/tests scripts ui-tests
+    # Needs Node. Tracked files only, so local junk never counts; the same command as the Lint job.
+    git ls-files -z '*.md' '*.yaml' '*.yml' '*.json' | xargs -0 npx --yes prettier@3.10.2 --check
 
 test: venv
     .venv/bin/python -m pytest alpine_a290/tests -q --cov=alpine_a290/app --cov-report=term-missing
