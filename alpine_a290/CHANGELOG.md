@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Updated the base image and bundled YAML library. No change to vehicle polling or controls.
+
 ## 1.30.6
 
 - Dashboards no longer reference a personal theme. Bubble pop-ups keep their dark design and readable text even when Home Assistant uses a light theme. For an auto-deployed dashboard, enable `redeploy_dashboard` and restart the app; redeploying replaces dashboard edits. For a manually pasted dashboard, paste the updated dashboard YAML again, preserving any personal edits first.
